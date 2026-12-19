@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">مدير الكاش</string>
-    <string name="subtitle">إدارة كاش التطبيقات وحذفه دفعة واحدة</string>
+    <string name="app_name">مدير ذاكرة التخزين المؤقت</string>
+    <string name="subtitle">إدارة ذاكرة التخزين المؤقت للتطبيقات</string>
 
     <!-- Top bar / common -->
     <string name="settings">الإعدادات</string>
@@ -10,18 +10,18 @@
     <string name="refresh">تحديث</string>
     <string name="refreshing">جارٍ…</string>
     <string name="search_hint">ابحث عن تطبيق…</string>
-    <string name="sort_cache">ترتيب: الكاش</string>
+    <string name="sort_cache">ترتيب: ذاكرة التخزين المؤقت</string>
     <string name="sort_name">ترتيب: الاسم</string>
     <string name="cancel">إلغاء</string>
     <string name="close">إغلاق</string>
     <string name="ok">حسنًا</string>
 
     <!-- Hero / stats -->
-    <string name="hero_total">إجمالي الكاش</string>
+    <string name="hero_total">إجمالي ذاكرة التخزين المؤقت</string>
     <string name="hero_loading">جارٍ القراءة…</string>
     <string name="hero_waiting_root">بانتظار صلاحية الروت</string>
     <string name="hero_share">يشكل %1$s من مساحة التخزين (%2$s)</string>
-    <string name="legend_cache">الكاش %1$s</string>
+    <string name="legend_cache">ذاكرة التخزين المؤقت %1$s</string>
     <string name="legend_used">المستخدم %1$s (%2$s)</string>
     <string name="legend_free">المتاح %1$s</string>
     <string name="stat_total">كل التطبيقات</string>
@@ -31,28 +31,28 @@
 
     <!-- Root banner -->
     <string name="root_banner_title">صلاحية الروت مطلوبة</string>
-    <string name="root_banner_sub">لمنح «مدير الكاش» قراءة أحجام الكاش وحذفه دفعة واحدة، امنح صلاحية الروت (KernelSU) ثم أعد المحاولة.</string>
+    <string name="root_banner_sub">لمنح «مدير ذاكرة التخزين المؤقت» قراءة أحجام ذاكرة التخزين المؤقت وحذفها دفعة واحدة، امنح صلاحية الروت (KernelSU) ثم أعد المحاولة.</string>
     <string name="root_retry">إعادة المحاولة ومنح الصلاحية</string>
-    <string name="root_denied_msg">%1$s. امنح «مدير الكاش» صلاحية الروت من مدير KernelSU ثم اضغط «تحديث».</string>
+    <string name="root_denied_msg">%1$s. امنح «مدير ذاكرة التخزين المؤقت» صلاحية الروت من مدير KernelSU ثم اضغط «تحديث».</string>
     <string name="err_root_denied">تعذّر الحصول على صلاحية الروت</string>
     <string name="err_root_timeout">انتهت مهلة قراءة البيانات</string>
     <string name="err_list">تعذّر قراءة قائمة التطبيقات</string>
 
     <!-- Clear all / safe mode -->
-    <string name="clear_all">حذف كل الكاش</string>
-    <string name="clear_all_with_size">حذف كل الكاش • %1$s</string>
-    <string name="nothing_to_clear">لا يوجد كاش لحذفه</string>
+    <string name="clear_all">حذف كل ذاكرة التخزين المؤقت</string>
+    <string name="clear_all_with_size">حذف كل ذاكرة التخزين المؤقت • %1$s</string>
+    <string name="nothing_to_clear">لا توجد ذاكرة تخزين مؤقت لحذفها</string>
     <string name="clear_selected">مسح المحدد</string>
     <string name="clear_selected_n">مسح المحدد (%1$d) • %2$s</string>
     <string name="safe_on">الوضع الآمن: مفعّل — يتجاوز %1$d تطبيق نظام حساس</string>
     <string name="safe_off">الوضع الآمن: مطفأ — يشمل كل التطبيقات</string>
-    <string name="toast_no_cache">لا يوجد كاش لحذفه حاليًا</string>
+    <string name="toast_no_cache">لا توجد ذاكرة تخزين مؤقت لحذفها حاليًا</string>
     <string name="toast_nothing_selected_clearable">لا توجد تطبيقات قابلة للمسح ضمن التحديد</string>
 
     <!-- New apps banner -->
     <string name="new_title">تطبيقات جديدة</string>
     <string name="new_title_n">تطبيقات جديدة (%1$d)</string>
-    <string name="new_sub">%1$s — أُضيفت تلقائيًا إلى قائمة الكاش</string>
+    <string name="new_sub">%1$s — أُضيفت تلقائيًا إلى قائمة ذاكرة التخزين المؤقت</string>
     <string name="new_list_sep">، </string>
     <string name="new_select">تحديد الجديدة</string>
     <string name="new_dismiss">تم الاطلاع</string>
@@ -65,16 +65,16 @@
     <string name="select_all">تحديد الكل</string>
     <string name="deselect_all">إلغاء تحديد الكل</string>
     <string name="empty_loading">جارٍ قراءة البيانات…</string>
-    <string name="empty_root">تعذّر قراءة بيانات الكاش.\nامنح صلاحية الروت من مدير KernelSU ثم اضغط «تحديث».</string>
+    <string name="empty_root">تعذّر قراءة بيانات ذاكرة التخزين المؤقت.\nامنح صلاحية الروت من مدير KernelSU ثم اضغط «تحديث».</string>
     <string name="empty_search">لا توجد تطبيقات مطابقة للبحث</string>
 
     <!-- App row -->
     <string name="badge_new">جديد</string>
-    <string name="row_no_cache">لا كاش</string>
-    <string name="row_pct">%1$s من الكاش</string>
+    <string name="row_no_cache">لا توجد ذاكرة تخزين مؤقت</string>
+    <string name="row_pct">%1$s من ذاكرة التخزين المؤقت</string>
 
     <!-- App dialog -->
-    <string name="dialog_clear_app">حذف كاش التطبيق (%1$s)</string>
+    <string name="dialog_clear_app">حذف ذاكرة التخزين المؤقت للتطبيق (%1$s)</string>
     <string name="dialog_select_app">تحديد التطبيق</string>
     <string name="dialog_deselect_app">إلغاء تحديد التطبيق</string>
     <string name="dialog_app_info">معلومات التطبيق (إعدادات النظام)</string>
@@ -82,31 +82,31 @@
     <string name="toast_app_info_failed">تعذّر فتح إعدادات التطبيق</string>
 
     <!-- Confirmation dialogs -->
-    <string name="confirm_all_title">حذف كل الكاش؟</string>
-    <string name="confirm_all_msg">سيتم حذف محتوى مجلدات الكاش فقط لـ %1$d تطبيقًا، بحجم إجمالي %2$s.\n\n• لا تُحذف ملفاتك أو بياناتك أو إعداداتك.\n%3$s• التطبيقات الجديدة مشمولة تلقائيًا.</string>
+    <string name="confirm_all_title">حذف كل ذاكرة التخزين المؤقت؟</string>
+    <string name="confirm_all_msg">سيتم حذف محتويات مجلدات ذاكرة التخزين المؤقت فقط لـ %1$d تطبيقًا، بحجم إجمالي %2$s.\n\n• لا تُحذف ملفاتك أو بياناتك أو إعداداتك.\n%3$s• التطبيقات الجديدة مشمولة تلقائيًا.</string>
     <string name="confirm_safe_skipped">• الوضع الآمن: تم تجاوز %1$d من التطبيقات الحساسة.\n</string>
     <string name="confirm_safe_off">• الوضع الآمن مطفأ: العملية تشمل كل التطبيقات القابلة للمسح.\n</string>
-    <string name="confirm_selected_title">حذف كاش التطبيقات المحددة؟</string>
-    <string name="confirm_selected_msg">سيتم حذف محتوى مجلدات الكاش فقط لـ %1$d تطبيقًا محددًا، بحجم %2$s.\n\n• لا تُحذف ملفاتك أو بياناتك أو إعداداتك.\n%3$s</string>
+    <string name="confirm_selected_title">حذف ذاكرة التخزين المؤقت للتطبيقات المحددة؟</string>
+    <string name="confirm_selected_msg">سيتم حذف محتويات مجلدات ذاكرة التخزين المؤقت فقط لـ %1$d تطبيقًا محددًا، بحجم %2$s.\n\n• لا تُحذف ملفاتك أو بياناتك أو إعداداتك.\n%3$s</string>
     <string name="confirm_selected_safe_skipped">• تم تجاوز %1$d تطبيقًا حساسًا بسبب الوضع الآمن.\n</string>
-    <string name="confirm_single_title">حذف كاش «%1$s»؟</string>
-    <string name="confirm_single_msg">سيتم حذف محتوى مجلدات الكاش فقط (%1$s).\nلا تُحذف بيانات التطبيق أو ملفاته.</string>
-    <string name="confirm_positive">حذف الكاش</string>
+    <string name="confirm_single_title">حذف ذاكرة التخزين المؤقت للتطبيق «%1$s»؟</string>
+    <string name="confirm_single_msg">سيتم حذف محتويات مجلدات ذاكرة التخزين المؤقت فقط (%1$s).\nلا تُحذف بيانات التطبيق أو ملفاته.</string>
+    <string name="confirm_positive">حذف ذاكرة التخزين المؤقت</string>
     <string name="scope_all">كل التطبيقات</string>
     <string name="scope_selected">التطبيقات المحددة</string>
     <string name="scope_single">تطبيق واحد</string>
 
     <!-- Progress overlay -->
-    <string name="clean_title">جارٍ حذف الكاش</string>
+    <string name="clean_title">جارٍ حذف ذاكرة التخزين المؤقت</string>
     <string name="clean_note">لا تغلق التطبيق… قد يستغرق الأمر بعض الوقت</string>
     <string name="clean_refreshing_title">جارٍ تحديث الأحجام…</string>
     <string name="clean_refreshing_detail">اكتمل الحذف، جارٍ إعادة الفحص</string>
     <string name="clean_moments">لحظات…</string>
 
     <!-- Result dialog -->
-    <string name="done_title_ok">تم حذف الكاش</string>
+    <string name="done_title_ok">تم حذف ذاكرة التخزين المؤقت</string>
     <string name="done_title_warn">اكتملت العملية مع تنبيه</string>
-    <string name="done_msg">تم حذف الكاش لـ %1$d تطبيقًا من أصل %2$d (%3$s).\nالحجم المحرّر: %4$s\nالمدة: %5$s ثانية</string>
+    <string name="done_msg">تم حذف ذاكرة التخزين المؤقت لـ %1$d تطبيقًا من أصل %2$d (%3$s).\nالحجم المحرّر: %4$s\nالمدة: %5$s ثانية</string>
     <string name="done_warn_suffix">\n\nتنبيه: %1$s.</string>
     <string name="done_failed_msg">لم تتم عملية الحذف.\n%1$s</string>
     <string name="unknown_error">خطأ غير معروف</string>
@@ -132,22 +132,22 @@
     <string name="settings_watch_title">المراقبة الحية</string>
     <string name="settings_watch_desc">اكتشاف التطبيقات الجديدة والمحذوفة تلقائيًا مع إشعار</string>
     <string name="settings_safe_title">الوضع الآمن</string>
-    <string name="settings_safe_desc">تجاوز %1$d تطبيق نظام حساس أثناء حذف الكاش</string>
+    <string name="settings_safe_desc">تجاوز %1$d تطبيق نظام حساس أثناء حذف ذاكرة التخزين المؤقت</string>
     <string name="settings_about_section">حول التطبيق</string>
     <string name="settings_version">الإصدار</string>
     <string name="settings_package">اسم الحزمة</string>
     <string name="settings_root_status">حالة الروت</string>
     <string name="settings_root_ok">متاح (KernelSU)</string>
     <string name="settings_root_no">غير متاح</string>
-    <string name="settings_about_desc">تطبيق عربي/إنجليزي لإدارة كاش التطبيقات وحذفه دفعة واحدة بصلاحية الروت.</string>
+    <string name="settings_about_desc">تطبيق عربي/إنجليزي لإدارة ذاكرة التخزين المؤقت للتطبيقات وحذفها دفعة واحدة بصلاحية الروت.</string>
 
     <!-- Notifications -->
     <string name="channel_watch_name">المراقبة الحية</string>
     <string name="channel_watch_desc">إشعار دائم صغير يوضح أن مراقبة التطبيقات الجديدة مفعّلة</string>
     <string name="channel_new_name">تطبيقات جديدة</string>
     <string name="channel_new_desc">إشعارات عند تثبيت تطبيقات جديدة</string>
-    <string name="notif_watch_title">مدير الكاش — المراقبة مفعّلة</string>
+    <string name="notif_watch_title">مدير ذاكرة التخزين المؤقت — المراقبة مفعّلة</string>
     <string name="notif_watch_text">يكتشف التطبيقات الجديدة والمُزالة تلقائيًا</string>
     <string name="notif_new_title">تطبيق جديد: %1$s</string>
-    <string name="notif_new_text">أُضيف إلى قائمة الكاش تلقائيًا</string>
+    <string name="notif_new_text">أُضيف إلى قائمة ذاكرة التخزين المؤقت تلقائيًا</string>
 </resources>

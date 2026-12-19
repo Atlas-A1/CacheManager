@@ -160,21 +160,23 @@ final class AppAdapter extends BaseAdapter {
         plp.topMargin = Ui.dp(ctx, 2);
         col.addView(pkg, plp);
 
+        TextView pct = Ui.text(ctx, "", 10.5f, Ui.MUTED, false);
+        pct.setGravity(Gravity.START);
+        LinearLayout.LayoutParams pclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        pclp.topMargin = Ui.dp(ctx, 2);
+        col.addView(pct, pclp);
+
         LinearLayout end = new LinearLayout(ctx);
         end.setOrientation(LinearLayout.VERTICAL);
         end.setGravity(Gravity.END);
         LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         elp.setMarginStart(Ui.dp(ctx, 8));
+        elp.gravity = Gravity.TOP;
         row.addView(end, elp);
 
         TextView size = Ui.text(ctx, "", 15f, Ui.GOLD, true);
         size.setGravity(Gravity.END);
         end.addView(size);
-        TextView pct = Ui.text(ctx, "", 11f, Ui.MUTED, false);
-        pct.setGravity(Gravity.END);
-        LinearLayout.LayoutParams pclp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        pclp.topMargin = Ui.dp(ctx, 2);
-        end.addView(pct, pclp);
 
         h.root = outer;
         h.check = cb;
@@ -191,13 +193,13 @@ final class AppAdapter extends BaseAdapter {
         h.name.setText(a.label);
         h.pkg.setText(a.pkg);
         if (a.cache > 0) {
+            h.size.setVisibility(View.VISIBLE);
             h.size.setText(Fmt.bytes(a.cache));
             h.size.setTextColor(Ui.GOLD);
             h.pct.setText(ctx.getString(R.string.row_pct, Fmt.pct(a.cache * 100.0 / totalCache)));
         } else {
-            h.size.setText(ctx.getString(R.string.row_no_cache));
-            h.size.setTextColor(Ui.MUTED);
-            h.pct.setText("");
+            h.size.setVisibility(View.GONE);
+            h.pct.setText(ctx.getString(R.string.row_no_cache));
         }
         h.badge.setVisibility(a.isNew ? View.VISIBLE : View.GONE);
 

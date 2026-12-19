@@ -1,8 +1,8 @@
 <div align="center">
 
-# مدير الكاش — Cache Manager
+# مدير ذاكرة التخزين المؤقت — Cache Manager
 
-تطبيق أندرويد خفيف لعرض أحجام كاش التطبيقات وحذفها دفعة واحدة باستخدام الروت (KernelSU)  
+تطبيق أندرويد خفيف لعرض أحجام ذاكرة التخزين المؤقت للتطبيقات وحذفها دفعة واحدة باستخدام الروت (KernelSU)  
 A lightweight Android app to inspect per-app cache sizes and clear them in one batch using root (KernelSU)
 
 ### اختر اللغة · Choose your language
@@ -16,18 +16,18 @@ A lightweight Android app to inspect per-app cache sizes and clear them in one b
 
 ## العربية
 
-تطبيق **مدير الكاش** مكتوب بلغة Java بدون AndroidX أو Kotlin، ويُبنى بسكربت مباشر (`aapt2` + `javac` + `d8` + `apksigner`) دون Gradle، لواجهة عربية وإنجليزية كاملة.
+تطبيق **مدير ذاكرة التخزين المؤقت** مكتوب بلغة Java بدون AndroidX أو Kotlin، ويُبنى بسكربت مباشر (`aapt2` + `javac` + `d8` + `apksigner`) دون Gradle، لواجهة عربية وإنجليزية كاملة.
 
 اسم الحزمة: `com.app.cachemanager`  
-الإصدار الحالي: `1.2` (versionCode 3)  
+الإصدار الحالي: `1.3` (versionCode 4)  
 يتطلب: أندرويد 8.0 (API 26) أو أحدث + صلاحية روت عبر **KernelSU** (لا يوجد وضع بدون روت).
 
 ### المميزات
 
-- **عرض إجمالي الكاش** ونسبته من مساحة التخزين مع شريط تخزين (كاش / مستخدم / متاح).
+- **عرض إجمالي ذاكرة التخزين المؤقت** ونسبته من مساحة التخزين مع شريط تخزين (ذاكرة التخزين المؤقت / مستخدم / متاح).
 - **عدّادات فورية**: كل التطبيقات، تطبيقات النظام، تطبيقات المستخدم، التطبيقات المعطّلة.
-- **قائمة بكل التطبيقات** مع الأيقونة، اسم الحزمة، حجم الكاش، النسبة، بحث فوري وترتيب حسب الكاش أو الاسم.
-- **حذف كل الكاش** أو تحديد تطبيقات معيّنة (مربع اختيار / ضغط مطوّل / تحديد الكل / حذف المحدد).
+- **قائمة بكل التطبيقات** مع الأيقونة، اسم الحزمة، حجم ذاكرة التخزين المؤقت، النسبة، بحث فوري وترتيب حسب ذاكرة التخزين المؤقت أو الاسم.
+- **حذف كل ذاكرة التخزين المؤقت** أو تحديد تطبيقات معيّنة (مربع اختيار / ضغط مطوّل / تحديد الكل / حذف المحدد).
 - **شاشة تقدّم** أثناء الحذف وتقرير نهائي بالحجم المحرّر والمدة.
 - **مراقبة حيّة**: إضافة التطبيقات الجديدة تلقائيًا بشارة «جديد» وإشعار ولافتة «تحديد الجديدة»، وإزالة المحذوفة فورًا.
 - **الوضع الآمن** (مفعّل افتراضيًا): يتجاوز 22 تطبيق نظام حساس (System UI، الإعدادات، الهاتف، البلوتوث، مزودو الوسائط، مثبّت الحزم، مدير الصلاحيات…).
@@ -44,7 +44,7 @@ A lightweight Android app to inspect per-app cache sizes and clear them in one b
 
 ### ماذا يحذف التطبيق؟
 
-يحذف محتويات مجلدات الكاش فقط لكل تطبيق:
+يحذف محتويات مجلدات ذاكرة التخزين المؤقت فقط لكل تطبيق:
 
 ```
 /data/data/<pkg>/cache
@@ -55,7 +55,7 @@ A lightweight Android app to inspect per-app cache sizes and clear them in one b
 
 - لا يحذف بيانات التطبيقات ولا الملفات الشخصية ولا الإعدادات.
 - جميع أسماء الحزم تُفحص بقائمة تحقق صارمة قبل تنفيذ أي أمر حذف.
-- الأحجام تُقاس فعليًا عبر `du -sk` من مجلدات الكاش عند كل تحديث.
+- الأحجام تُقاس فعليًا عبر `du -sk` من مجلدات ذاكرة التخزين المؤقت عند كل تحديث.
 - أوامر الروت تُنفّذ عبر `/system/bin/su -M` (KernelSU).
 
 ### البناء من المصدر
@@ -92,7 +92,7 @@ chmod +x build.sh
 │       ├── MainActivity.java      # الواجهة الرئيسية + شاشة الإعدادات
 │       ├── Loc.java               # تبديل اللغة واتجاه الواجهة
 │       ├── Prefs.java             # التفضيلات (اللغة، الوضع الآمن، المراقبة…)
-│       ├── Scanner.java           # قراءة التطبيقات وأحجام الكاش
+│       ├── Scanner.java           # قراءة التطبيقات وأحجام ذاكرة التخزين المؤقت
 │       ├── CleanEngine.java       # تنفيذ الحذف والتحقق من الحزم
 │       ├── RootShell.java         # تنفيذ أوامر الروت
 │       ├── PackageTracker.java    # متابعة التطبيقات الجديدة/المحذوفة
@@ -109,6 +109,7 @@ chmod +x build.sh
 
 ### سجل التغييرات
 
+- **1.3**: اعتماد المصطلح العربي «ذاكرة التخزين المؤقت» في كل الواجهة والتوثيق بدل «الكاش»، وتغيير اسم التطبيق إلى «مدير ذاكرة التخزين المؤقت»، وتكييف التخطيطات لعرض المصطلح كاملًا.
 - **1.2**: توحيد إحصائيات التخزين مع إعدادات النظام (المساحة الإجمالية الاسمية، الوحدات العشرية، ونسبة المستخدم).
 - **1.1**: إضافة شاشة الإعدادات واللغة الإنجليزية ومحدد اللغة.
 
@@ -116,7 +117,7 @@ chmod +x build.sh
 
 MIT — راجع ملف [LICENSE](LICENSE).
 
-> تنبيه: التطبيق يستخدم صلاحيات الروت ويحذف ملفات الكاش فقط؛ استخدمه على مسؤوليتك.
+> تنبيه: التطبيق يستخدم صلاحيات الروت ويحذف ملفات ذاكرة التخزين المؤقت فقط؛ استخدمه على مسؤوليتك.
 
 [⬆️ العودة إلى الأعلى](#top)
 
@@ -127,7 +128,7 @@ MIT — راجع ملف [LICENSE](LICENSE).
 **Cache Manager** is a lightweight Android app written in plain Java (no AndroidX, no Kotlin) and built with a direct script (`aapt2` + `javac` + `d8` + `apksigner`) instead of Gradle. It provides a complete Arabic/English interface and clears app caches using root (KernelSU).
 
 Package name: `com.app.cachemanager`  
-Current version: `1.2` (versionCode 3)  
+Current version: `1.3` (versionCode 4)  
 Requires: Android 8.0 (API 26)+ and root access via **KernelSU** (no rootless mode).
 
 ### Features
@@ -217,6 +218,7 @@ chmod +x build.sh
 
 ### Changelog
 
+- **1.3**: The Arabic UI now uses the standard term «ذاكرة التخزين المؤقت» throughout instead of «الكاش», the app name is now «مدير ذاكرة التخزين المؤقت», and the layouts adapt to fit the full term. English strings are unchanged.
 - **1.2**: Storage stats now match Android Settings (nominal total storage, decimal units, and used percentage).
 - **1.1**: Added the settings screen, English language, and language chooser.
 
