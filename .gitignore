@@ -1,0 +1,10 @@
+# Build outputs
+build/
+*.apk
+*.apk.idsig
+
+# Local signing key
+keystore/
+
+# Local Android platform jar (not redistributed)
+tools/android.jar

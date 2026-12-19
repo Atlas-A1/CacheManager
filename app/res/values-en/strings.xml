@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cache Manager</string>
+    <string name="subtitle">Manage and clear app cache in one tap</string>
+
+    <!-- Top bar / common -->
+    <string name="settings">Settings</string>
+    <string name="settings_title">Settings</string>
+    <string name="back">Back</string>
+    <string name="refresh">Refresh</string>
+    <string name="refreshing">Refreshing…</string>
+    <string name="search_hint">Search for an app…</string>
+    <string name="sort_cache">Sort: Cache</string>
+    <string name="sort_name">Sort: Name</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="ok">OK</string>
+
+    <!-- Hero / stats -->
+    <string name="hero_total">Total cache</string>
+    <string name="hero_loading">Reading…</string>
+    <string name="hero_waiting_root">Waiting for root access</string>
+    <string name="hero_share">%1$s of storage (%2$s)</string>
+    <string name="legend_cache">Cache %1$s</string>
+    <string name="legend_used">Used %1$s</string>
+    <string name="legend_free">Free %1$s</string>
+    <string name="stat_total">All apps</string>
+    <string name="stat_system">System apps</string>
+    <string name="stat_user">User apps</string>
+    <string name="stat_disabled">Disabled</string>
+
+    <!-- Root banner -->
+    <string name="root_banner_title">Root access required</string>
+    <string name="root_banner_sub">To let Cache Manager read cache sizes and clear them in one tap, grant root access (KernelSU) and try again.</string>
+    <string name="root_retry">Retry and grant access</string>
+    <string name="root_denied_msg">%1$s. Grant Cache Manager root access from KernelSU Manager, then tap Refresh.</string>
+    <string name="err_root_denied">Could not get root access</string>
+    <string name="err_root_timeout">Reading data timed out</string>
+    <string name="err_list">Could not read the app list</string>
+
+    <!-- Clear all / safe mode -->
+    <string name="clear_all">Clear all cache</string>
+    <string name="clear_all_with_size">Clear all cache • %1$s</string>
+    <string name="nothing_to_clear">No cache to clear</string>
+    <string name="clear_selected">Clear selected</string>
+    <string name="clear_selected_n">Clear selected (%1$d) • %2$s</string>
+    <string name="safe_on">Safe mode: On — skipping %1$d critical system apps</string>
+    <string name="safe_off">Safe mode: Off — all apps included</string>
+    <string name="toast_no_cache">No cache to clear right now</string>
+    <string name="toast_nothing_selected_clearable">No clearable apps in the selection</string>
+
+    <!-- New apps banner -->
+    <string name="new_title">New apps</string>
+    <string name="new_title_n">New apps (%1$d)</string>
+    <string name="new_sub">%1$s — added to the cache list automatically</string>
+    <string name="new_list_sep">, </string>
+    <string name="new_select">Select new</string>
+    <string name="new_dismiss">Got it</string>
+    <string name="new_selected_toast">Selected %1$d new apps</string>
+
+    <!-- Section / list -->
+    <string name="section_apps">Apps</string>
+    <string name="section_apps_count">Apps (%1$d)</string>
+    <string name="section_search_count">Search results (%1$d of %2$d)</string>
+    <string name="select_all">Select all</string>
+    <string name="deselect_all">Deselect all</string>
+    <string name="empty_loading">Reading data…</string>
+    <string name="empty_root">Could not read cache data.\nGrant root access from KernelSU Manager, then tap Refresh.</string>
+    <string name="empty_search">No apps match your search</string>
+
+    <!-- App row -->
+    <string name="badge_new">NEW</string>
+    <string name="row_no_cache">No cache</string>
+    <string name="row_pct">%1$s of cache</string>
+
+    <!-- App dialog -->
+    <string name="dialog_clear_app">Clear app cache (%1$s)</string>
+    <string name="dialog_select_app">Select app</string>
+    <string name="dialog_deselect_app">Deselect app</string>
+    <string name="dialog_app_info">App info (system settings)</string>
+    <string name="dialog_hide_new">Hide \"NEW\" badge</string>
+    <string name="toast_app_info_failed">Could not open app settings</string>
+
+    <!-- Confirmation dialogs -->
+    <string name="confirm_all_title">Clear all cache?</string>
+    <string name="confirm_all_msg">Cache folder contents will be cleared for %1$d apps only, total %2$s.\n\n• Your files, app data and settings are not deleted.\n%3$s• Newly installed apps are included automatically.</string>
+    <string name="confirm_safe_skipped">• Safe mode: skipped %1$d sensitive apps.\n</string>
+    <string name="confirm_safe_off">• Safe mode is off: all clearable apps are included.\n</string>
+    <string name="confirm_selected_title">Clear cache of selected apps?</string>
+    <string name="confirm_selected_msg">Cache folder contents will be cleared for %1$d selected apps only, total %2$s.\n\n• Your files, app data and settings are not deleted.\n%3$s</string>
+    <string name="confirm_selected_safe_skipped">• Skipped %1$d sensitive apps due to safe mode.\n</string>
+    <string name="confirm_single_title">Clear cache of \"%1$s\"?</string>
+    <string name="confirm_single_msg">Only cache folder contents (%1$s) will be deleted.\nApp data and files are not deleted.</string>
+    <string name="confirm_positive">Clear cache</string>
+    <string name="scope_all">all apps</string>
+    <string name="scope_selected">selected apps</string>
+    <string name="scope_single">a single app</string>
+
+    <!-- Progress overlay -->
+    <string name="clean_title">Clearing cache</string>
+    <string name="clean_note">Do not close the app… this may take a moment</string>
+    <string name="clean_refreshing_title">Updating sizes…</string>
+    <string name="clean_refreshing_detail">Clearing finished, rescanning</string>
+    <string name="clean_moments">Almost done…</string>
+
+    <!-- Result dialog -->
+    <string name="done_title_ok">Cache cleared</string>
+    <string name="done_title_warn">Finished with a warning</string>
+    <string name="done_msg">Cache cleared for %1$d of %2$d apps (%3$s).\nFreed space: %4$s\nDuration: %5$s s</string>
+    <string name="done_warn_suffix">\n\nWarning: %1$s.</string>
+    <string name="done_failed_msg">Clearing did not complete.\n%1$s</string>
+    <string name="unknown_error">Unknown error</string>
+    <string name="incomplete_error">The operation did not complete fully</string>
+    <string name="err_timeout">Operation timed out</string>
+    <string name="err_root_unavailable">Could not reach root</string>
+    <string name="err_clean_failed">Cache deletion command failed</string>
+
+    <!-- Monitoring -->
+    <string name="watch_toast_on">New-app monitoring enabled</string>
+    <string name="watch_toast_off">New-app monitoring disabled</string>
+    <string name="watch_toast_failed">Could not start the monitoring service</string>
+    <string name="watch_toast_perm_denied">Notifications permission is required to enable monitoring</string>
+
+    <!-- Settings screen -->
+    <string name="settings_language_section">Language</string>
+    <string name="settings_language_desc">Choose the app interface language</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_arabic_desc">Right-to-left interface (Arabic)</string>
+    <string name="lang_english">English</string>
+    <string name="lang_english_desc">Left-to-right interface</string>
+    <string name="settings_behavior_section">Clearing &amp; monitoring</string>
+    <string name="settings_watch_title">Live monitoring</string>
+    <string name="settings_watch_desc">Automatically detect newly installed and removed apps with a notification</string>
+    <string name="settings_safe_title">Safe mode</string>
+    <string name="settings_safe_desc">Skip %1$d critical system apps when clearing cache</string>
+    <string name="settings_about_section">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_package">Package name</string>
+    <string name="settings_root_status">Root status</string>
+    <string name="settings_root_ok">Available (KernelSU)</string>
+    <string name="settings_root_no">Not available</string>
+    <string name="settings_about_desc">A bilingual app to manage app cache and clear it in one tap with root access.</string>
+
+    <!-- Notifications -->
+    <string name="channel_watch_name">Live monitoring</string>
+    <string name="channel_watch_desc">Small ongoing notification showing that new-app monitoring is active</string>
+    <string name="channel_new_name">New apps</string>
+    <string name="channel_new_desc">Notifications when new apps are installed</string>
+    <string name="notif_watch_title">Cache Manager — monitoring on</string>
+    <string name="notif_watch_text">Detects new and removed apps automatically</string>
+    <string name="notif_new_title">New app: %1$s</string>
+    <string name="notif_new_text">Added to the cache list automatically</string>
+</resources>
