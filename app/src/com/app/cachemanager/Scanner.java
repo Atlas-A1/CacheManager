@@ -106,20 +106,39 @@ final class Scanner {
         s.user = apps.size() - nSys;
         s.disabled = nDis;
         s.newCount = nNew;
+        long systemSize = parseSystemSize(parts.size() > 4 ? parts.get(4) : "");
         try {
             StatFs st = new StatFs(Environment.getDataDirectory().getAbsolutePath());
-            s.totalBytes = st.getTotalBytes();
+            // Match Settings > Storage: nominal total size from diskstats, real free space.
+            s.totalBytes = systemSize > 0 ? systemSize : st.getTotalBytes();
             s.freeBytes = st.getAvailableBytes();
         } catch (Throwable ignored) {
+            if (systemSize > 0) s.totalBytes = systemSize;
         }
         s.stampedAt = System.currentTimeMillis();
         s.rootOk = true;
         return s;
     }
 
+    /** Reads the nominal total storage size shown by Android Settings (System Size). */
+    private static long parseSystemSize(String text) {
+        if (text == null) return 0;
+        for (String raw : text.split("\n")) {
+            String line = raw.trim();
+            if (!line.startsWith("System Size:")) continue;
+            try {
+                return Long.parseLong(line.substring("System Size:".length()).trim());
+            } catch (Throwable ignored) {
+                return 0;
+            }
+        }
+        return 0;
+    }
+
     private static String buildScanScript() {
         return "pm list packages; echo '@@SECT@@'; pm list packages -s; echo '@@SECT@@'; pm list packages -d; echo '@@SECT@@'; "
-                + "du -sk /data/data/*/cache /data/data/*/code_cache /data/user_de/0/*/cache /data/media/0/Android/data/*/cache 2>/dev/null\n";
+                + "du -sk /data/data/*/cache /data/data/*/code_cache /data/user_de/0/*/cache /data/media/0/Android/data/*/cache 2>/dev/null; "
+                + "echo '@@SECT@@'; dumpsys diskstats 2>/dev/null | grep -E '^(System Size|Data-Free):'\n";
     }
 
     static Map<String, Long> parseCaches(String text) {

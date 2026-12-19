@@ -22,7 +22,7 @@
     <string name="hero_waiting_root">بانتظار صلاحية الروت</string>
     <string name="hero_share">يشكل %1$s من مساحة التخزين (%2$s)</string>
     <string name="legend_cache">الكاش %1$s</string>
-    <string name="legend_used">المستخدم %1$s</string>
+    <string name="legend_used">المستخدم %1$s (%2$s)</string>
     <string name="legend_free">المتاح %1$s</string>
     <string name="stat_total">كل التطبيقات</string>
     <string name="stat_system">تطبيقات النظام</string>

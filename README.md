@@ -19,7 +19,7 @@ A lightweight Android app to inspect per-app cache sizes and clear them in one b
 تطبيق **مدير الكاش** مكتوب بلغة Java بدون AndroidX أو Kotlin، ويُبنى بسكربت مباشر (`aapt2` + `javac` + `d8` + `apksigner`) دون Gradle، لواجهة عربية وإنجليزية كاملة.
 
 اسم الحزمة: `com.app.cachemanager`  
-الإصدار الحالي: `1.1` (versionCode 2)  
+الإصدار الحالي: `1.2` (versionCode 3)  
 يتطلب: أندرويد 8.0 (API 26) أو أحدث + صلاحية روت عبر **KernelSU** (لا يوجد وضع بدون روت).
 
 ### المميزات
@@ -107,6 +107,11 @@ chmod +x build.sh
 └── README.txt           # دليل عربي مفصّل
 ```
 
+### سجل التغييرات
+
+- **1.2**: توحيد إحصائيات التخزين مع إعدادات النظام (المساحة الإجمالية الاسمية، الوحدات العشرية، ونسبة المستخدم).
+- **1.1**: إضافة شاشة الإعدادات واللغة الإنجليزية ومحدد اللغة.
+
 ### الترخيص
 
 MIT — راجع ملف [LICENSE](LICENSE).
@@ -122,7 +127,7 @@ MIT — راجع ملف [LICENSE](LICENSE).
 **Cache Manager** is a lightweight Android app written in plain Java (no AndroidX, no Kotlin) and built with a direct script (`aapt2` + `javac` + `d8` + `apksigner`) instead of Gradle. It provides a complete Arabic/English interface and clears app caches using root (KernelSU).
 
 Package name: `com.app.cachemanager`  
-Current version: `1.1` (versionCode 2)  
+Current version: `1.2` (versionCode 3)  
 Requires: Android 8.0 (API 26)+ and root access via **KernelSU** (no rootless mode).
 
 ### Features
@@ -209,6 +214,11 @@ chmod +x build.sh
 ├── tools/               # android.jar not uploaded
 └── README.txt           # Detailed Arabic guide
 ```
+
+### Changelog
+
+- **1.2**: Storage stats now match Android Settings (nominal total storage, decimal units, and used percentage).
+- **1.1**: Added the settings screen, English language, and language chooser.
 
 ### License
 

@@ -16,9 +16,10 @@ final class Fmt {
 
     static String bytes(long b) {
         if (b < 0) b = 0;
-        double gb = 1073741824.0;
-        double mb = 1048576.0;
-        double kb = 1024.0;
+        // Decimal (SI) units, matching Android Settings > Storage.
+        double gb = 1000000000.0;
+        double mb = 1000000.0;
+        double kb = 1000.0;
         if (b >= gb) return ltr(String.format(Locale.US, "%.2f GB", b / gb));
         if (b >= 100 * mb) return ltr(String.format(Locale.US, "%.0f MB", b / mb));
         if (b >= mb) return ltr(String.format(Locale.US, "%.1f MB", b / mb));
@@ -28,5 +29,9 @@ final class Fmt {
 
     static String pct(double v) {
         return ltr(String.format(Locale.US, "%.1f%%", v));
+    }
+
+    static String pct2(double v) {
+        return ltr(String.format(Locale.US, "%.2f%%", v));
     }
 }

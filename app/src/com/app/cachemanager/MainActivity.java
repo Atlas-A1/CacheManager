@@ -709,7 +709,7 @@ public class MainActivity extends Activity {
         legend.setOrientation(LinearLayout.HORIZONTAL);
         legend.setGravity(Gravity.CENTER_VERTICAL);
         legCache = Ui.text(this, getString(R.string.legend_cache, "—"), 11f, Ui.MUTED, false);
-        legUsed = Ui.text(this, getString(R.string.legend_used, "—"), 11f, Ui.MUTED, false);
+        legUsed = Ui.text(this, getString(R.string.legend_used, "—", "—"), 11f, Ui.MUTED, false);
         legFree = Ui.text(this, getString(R.string.legend_free, "—"), 11f, Ui.MUTED, false);
         addLegend(legend, Ui.GOLD, legCache, 0);
         addLegend(legend, 0xFF3E5C8A, legUsed, Ui.dp(this, 12));
@@ -950,13 +950,14 @@ public class MainActivity extends Activity {
         if (snap == null) return;
         double p = snap.totalBytes > 0 ? snap.totalCache * 100.0 / snap.totalBytes : 0;
         heroValue.setText(Fmt.bytes(snap.totalCache));
-        heroSub.setText(getString(R.string.hero_share, Fmt.pct(p), Fmt.bytes(snap.totalBytes)));
+        heroSub.setText(getString(R.string.hero_share, Fmt.pct2(p), Fmt.bytes(snap.totalBytes)));
         long used = Math.max(0, snap.totalBytes - snap.freeBytes);
         long usedOther = Math.max(0, used - snap.totalCache);
         long free = Math.max(0, snap.freeBytes);
         storageBar.setData(snap.totalCache, usedOther, free);
         legCache.setText(getString(R.string.legend_cache, Fmt.bytes(snap.totalCache)));
-        legUsed.setText(getString(R.string.legend_used, Fmt.bytes(used)));
+        legUsed.setText(getString(R.string.legend_used, Fmt.bytes(used),
+                Fmt.pct2(snap.totalBytes > 0 ? used * 100.0 / snap.totalBytes : 0)));
         legFree.setText(getString(R.string.legend_free, Fmt.bytes(free)));
         statTotal.setText(String.valueOf(snap.total));
         statSystem.setText(String.valueOf(snap.system));
