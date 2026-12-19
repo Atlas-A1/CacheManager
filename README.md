@@ -1,16 +1,32 @@
+<div align="center">
+
 # مدير الكاش — Cache Manager
 
-تطبيق أندرويد خفيف (بدون AndroidX أو Kotlin) لعرض أحجام كاش التطبيقات وحذفها دفعة واحدة باستخدام صلاحية الروت (KernelSU)، بواجهة عربية وإنجليزية كاملة.
+تطبيق أندرويد خفيف لعرض أحجام كاش التطبيقات وحذفها دفعة واحدة باستخدام الروت (KernelSU)  
+A lightweight Android app to inspect per-app cache sizes and clear them in one batch using root (KernelSU)
 
-A lightweight Android app (no AndroidX/Kotlin) that lists per-app cache sizes and clears them in one batch using root (KernelSU), with full Arabic and English UI.
+### اختر اللغة · Choose your language
+
+[![العربية](https://img.shields.io/badge/العربية-اضغط_هنا-1f6feb?style=for-the-badge)](#العربية)
+[![English](https://img.shields.io/badge/English-Click_here-2ea043?style=for-the-badge)](#english)
+
+</div>
 
 ---
 
-## المميزات | Features
+## العربية
+
+تطبيق **مدير الكاش** مكتوب بلغة Java بدون AndroidX أو Kotlin، ويُبنى بسكربت مباشر (`aapt2` + `javac` + `d8` + `apksigner`) دون Gradle، لواجهة عربية وإنجليزية كاملة.
+
+اسم الحزمة: `com.app.cachemanager`  
+الإصدار الحالي: `1.1` (versionCode 2)  
+يتطلب: أندرويد 8.0 (API 26) أو أحدث + صلاحية روت عبر **KernelSU** (لا يوجد وضع بدون روت).
+
+### المميزات
 
 - **عرض إجمالي الكاش** ونسبته من مساحة التخزين مع شريط تخزين (كاش / مستخدم / متاح).
 - **عدّادات فورية**: كل التطبيقات، تطبيقات النظام، تطبيقات المستخدم، التطبيقات المعطّلة.
-- **قائمة بكل التطبيقات** مع الأيقونة، اسم الحزمة، حجم الكاش، النسبة، بحث فوري وترتيب.
+- **قائمة بكل التطبيقات** مع الأيقونة، اسم الحزمة، حجم الكاش، النسبة، بحث فوري وترتيب حسب الكاش أو الاسم.
 - **حذف كل الكاش** أو تحديد تطبيقات معيّنة (مربع اختيار / ضغط مطوّل / تحديد الكل / حذف المحدد).
 - **شاشة تقدّم** أثناء الحذف وتقرير نهائي بالحجم المحرّر والمدة.
 - **مراقبة حيّة**: إضافة التطبيقات الجديدة تلقائيًا بشارة «جديد» وإشعار ولافتة «تحديد الجديدة»، وإزالة المحذوفة فورًا.
@@ -19,29 +35,14 @@ A lightweight Android app (no AndroidX/Kotlin) that lists per-app cache sizes an
 - **ثنائي اللغة بالكامل**: الواجهة، الحوارات، الرسائل، الإشعارات، وتقارير الحذف.
 - **وضع داكن** مخصص.
 
----
+### التثبيت
 
-## المتطلبات | Requirements
-
-- أندرويد 8.0 (API 26) أو أحدث — targetSdk 34.
-- صلاحية روت عبر **KernelSU** (الوضع الأساسي، ولا يوجد وضع بدون روت).
-- أندرويد 13+: إذن الإشعارات مطلوب لتفعيل «المراقبة الحية».
-
----
-
-## التثبيت | Installation
-
-1. نزّل `CacheManager.apk` من قسم **Releases** في هذا المستودع.
+1. نزّل `CacheManager.apk` من [قسم Releases](https://github.com/Pinocchio714/CacheManager/releases/latest).
 2. افتح الملف وثبّته (فعّل «تثبيت من مصادر غير معروفة» إذا طُلب).
 3. عند أول قراءة امنح صلاحية الروت من KernelSU (دائمًا / Grant).
-4. اختياريًا: فعّل «المراقبة الحية» من الإعدادات واسمح بالإشعارات.
+4. اختياريًا: فعّل «المراقبة الحية» من الإعدادات واسمح بالإشعارات (أندرويد 13+).
 
-اسم الحزمة: `com.app.cachemanager`  
-الإصدار الحالي: `1.1` (versionCode 2)
-
----
-
-## ماذا يحذف التطبيق؟ | What gets deleted?
+### ماذا يحذف التطبيق؟
 
 يحذف محتويات مجلدات الكاش فقط لكل تطبيق:
 
@@ -57,9 +58,7 @@ A lightweight Android app (no AndroidX/Kotlin) that lists per-app cache sizes an
 - الأحجام تُقاس فعليًا عبر `du -sk` من مجلدات الكاش عند كل تحديث.
 - أوامر الروت تُنفّذ عبر `/system/bin/su -M` (KernelSU).
 
----
-
-## البناء من المصدر | Building from source
+### البناء من المصدر
 
 المشروع لا يستخدم Gradle، بل `aapt2` + `javac` + `d8` + `apksigner` عبر سكربت `build.sh`.
 
@@ -78,9 +77,7 @@ chmod +x build.sh
 - إذا لم يوجد `keystore/cachemanager.keystore` سيُنشئ السكربت مفتاح توقيع جديدًا تلقائيًا (مفتاحك الخاص غير مرفوع للمستودع).
 - المتطلبات: Termux مع حزم `aapt2` و`openjdk-17` و`d8` (أو أدوات Android Build Tools) و`apksigner` و`zip`.
 
----
-
-## بنية المشروع | Project structure
+### بنية المشروع
 
 ```
 .
@@ -110,10 +107,113 @@ chmod +x build.sh
 └── README.txt           # دليل عربي مفصّل
 ```
 
----
-
-## الترخيص | License
+### الترخيص
 
 MIT — راجع ملف [LICENSE](LICENSE).
 
 > تنبيه: التطبيق يستخدم صلاحيات الروت ويحذف ملفات الكاش فقط؛ استخدمه على مسؤوليتك.
+
+[⬆️ العودة إلى الأعلى](#top)
+
+---
+
+## English
+
+**Cache Manager** is a lightweight Android app written in plain Java (no AndroidX, no Kotlin) and built with a direct script (`aapt2` + `javac` + `d8` + `apksigner`) instead of Gradle. It provides a complete Arabic/English interface and clears app caches using root (KernelSU).
+
+Package name: `com.app.cachemanager`  
+Current version: `1.1` (versionCode 2)  
+Requires: Android 8.0 (API 26)+ and root access via **KernelSU** (no rootless mode).
+
+### Features
+
+- **Total cache overview** with percentage of storage and a usage bar (cache / used / available).
+- **Live counters**: all apps, system apps, user apps, disabled apps.
+- **Full app list** with icon, package name, cache size, percentage, instant search, and sorting by cache or name.
+- **Clear all cache** or select specific apps (checkbox / long-press / select all / clear selected).
+- **Progress screen** while clearing and a final report with freed space and elapsed time.
+- **Live monitoring**: newly installed apps are added automatically with a "New" badge, notification and "Select new" banner; removed apps disappear instantly.
+- **Safe mode** (on by default): skips 22 critical system packages (System UI, Settings, Phone, Bluetooth, media providers, package installer, permission controller…).
+- **Settings screen**: language (Arabic RTL / English LTR), live monitoring, safe mode, and an About card showing the root status.
+- **Fully bilingual**: UI, dialogs, messages, notifications and clear reports.
+- **Custom dark theme**.
+
+### Installation
+
+1. Download `CacheManager.apk` from [Releases](https://github.com/Pinocchio714/CacheManager/releases/latest).
+2. Open the file and install it (allow "Install unknown apps" if prompted).
+3. On first scan, grant root permission in KernelSU (Always / Grant).
+4. Optional: enable **Live monitoring** in Settings and allow notifications (Android 13+).
+
+### What gets deleted?
+
+Only the contents of each app's cache directories are removed:
+
+```
+/data/data/<pkg>/cache
+/data/data/<pkg>/code_cache
+/data/user_de/0/<pkg>/cache
+/data/media/0/Android/data/<pkg>/cache
+```
+
+- App data, personal files, and settings are never deleted.
+- Every package name is validated against a strict allow-list before any delete command runs.
+- Sizes are measured from the real cache directories with `du -sk` on every refresh.
+- Root commands are executed through `/system/bin/su -M` (KernelSU).
+
+### Building from source
+
+This project does not use Gradle; `build.sh` runs `aapt2` + `javac` + `d8` + `apksigner`.
+
+```bash
+# 1) Provide android.jar (not bundled in the repository)
+mkdir -p tools
+cp /path/to/android.jar tools/android.jar   # or export ANDROID_JAR=/path/to/android.jar
+
+# 2) Build and sign
+chmod +x build.sh
+./build.sh
+```
+
+- Output: `CacheManager.apk` in the project root.
+- Also copied to `DIST` (defaults to `/storage/emulated/0/Download/my-projects`); override with `DIST=... ./build.sh`.
+- If `keystore/cachemanager.keystore` is missing, the script generates a new signing key automatically (your private key is not uploaded to the repository).
+- Requirements: Termux with `aapt2`, `openjdk-17`, `d8` (or Android Build Tools), `apksigner` and `zip`.
+
+### Project structure
+
+```
+.
+├── app/
+│   ├── AndroidManifest.xml
+│   ├── res/
+│   │   ├── values/          # Arabic strings (default), colors and styles
+│   │   ├── values-en/       # English strings
+│   │   ├── drawable/        # Icons and backgrounds
+│   │   └── mipmap-anydpi-v26/
+│   └── src/com/app/cachemanager/
+│       ├── MainActivity.java      # Main screen + settings screen
+│       ├── Loc.java               # Language switching and layout direction
+│       ├── Prefs.java             # Preferences (language, safe mode, monitoring…)
+│       ├── Scanner.java           # App list and cache sizes
+│       ├── CleanEngine.java       # Deletion logic and package validation
+│       ├── RootShell.java         # Root command execution
+│       ├── PackageTracker.java    # New/removed app tracking
+│       ├── PackageNotifier.java   # Local notifications
+│       ├── WatchService.java      # Foreground watch service
+│       ├── PackageEventReceiver.java / BootReceiver.java
+│       ├── AppAdapter.java / AppInfo.java / DiskStats.java
+│       ├── Fmt.java / StorageBar.java / Ui.java / IconLoader.java
+├── build.sh
+├── keystore/            # Not uploaded (local signing key)
+├── tools/               # android.jar not uploaded
+└── README.txt           # Detailed Arabic guide
+```
+
+### License
+
+MIT — see the [LICENSE](LICENSE) file.
+
+> Disclaimer: This app uses root permissions and deletes cache files only; use it at your own risk.
+
+[⬆️ Back to top](#top)
