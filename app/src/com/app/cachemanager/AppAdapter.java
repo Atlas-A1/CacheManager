@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -18,7 +19,6 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 final class AppAdapter extends BaseAdapter {
@@ -32,6 +32,7 @@ final class AppAdapter extends BaseAdapter {
 
     private static final class Holder {
         View root;
+        LinearLayout card;
         CheckBox check;
         ImageView icon;
         TextView name;
@@ -39,6 +40,7 @@ final class AppAdapter extends BaseAdapter {
         TextView pkg;
         TextView size;
         TextView pct;
+        ShareBar share;
     }
 
     private final Context ctx;
@@ -114,17 +116,22 @@ final class AppAdapter extends BaseAdapter {
     private Holder buildHolder() {
         final Holder h = new Holder();
         FrameLayout outer = new FrameLayout(ctx);
-        outer.setPadding(Ui.dp(ctx, 14), Ui.dp(ctx, 5), Ui.dp(ctx, 14), Ui.dp(ctx, 5));
+        outer.setPadding(Ui.dp(ctx, 12), Ui.dp(ctx, 4), Ui.dp(ctx, 12), Ui.dp(ctx, 4));
+
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.glass(ctx, 18));
+        card.setElevation(Ui.dp(ctx, 1));
+        outer.addView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Ui.dp(ctx, 6), Ui.dp(ctx, 10), Ui.dp(ctx, 12), Ui.dp(ctx, 10));
-        row.setBackground(Ui.roundStroke(Ui.CARD, Ui.dp(ctx, 16), Ui.BORDER, 1));
-        outer.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.setPadding(Ui.dp(ctx, 6), Ui.dp(ctx, 10), Ui.dp(ctx, 12), Ui.dp(ctx, 8));
+        card.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         CheckBox cb = new CheckBox(ctx);
-        cb.setButtonTintList(ColorStateList.valueOf(Ui.GOLD));
+        cb.setButtonTintList(ColorStateList.valueOf(Ui.ACCENT));
         cb.setGravity(Gravity.CENTER);
         row.addView(cb, new LinearLayout.LayoutParams(Ui.dp(ctx, 40), Ui.dp(ctx, 44)));
 
@@ -146,8 +153,8 @@ final class AppAdapter extends BaseAdapter {
         name.setEllipsize(TextUtils.TruncateAt.END);
         nameRow.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView badge = Ui.text(ctx, ctx.getString(R.string.badge_new), 10f, Ui.GREEN, true);
-        badge.setPadding(Ui.dp(ctx, 6), Ui.dp(ctx, 1), Ui.dp(ctx, 6), Ui.dp(ctx, 1));
-        badge.setBackground(Ui.roundStroke(Ui.GREEN_BG, Ui.dp(ctx, 8), Ui.GREEN_BORDER, 1));
+        badge.setPadding(Ui.dp(ctx, 7), Ui.dp(ctx, 2), Ui.dp(ctx, 7), Ui.dp(ctx, 2));
+        badge.setBackground(Ui.pill(ctx, Ui.GREEN_BG, Ui.GREEN_BORDER));
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.setMarginStart(Ui.dp(ctx, 6));
         nameRow.addView(badge, blp);
@@ -178,7 +185,13 @@ final class AppAdapter extends BaseAdapter {
         size.setGravity(Gravity.END);
         end.addView(size);
 
+        ShareBar share = new ShareBar(ctx);
+        LinearLayout.LayoutParams shp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(ctx, 2));
+        shp.setMargins(Ui.dp(ctx, 12), 0, Ui.dp(ctx, 12), Ui.dp(ctx, 8));
+        card.addView(share, shp);
+
         h.root = outer;
+        h.card = card;
         h.check = cb;
         h.icon = icon;
         h.name = name;
@@ -186,13 +199,28 @@ final class AppAdapter extends BaseAdapter {
         h.pkg = pkg;
         h.size = size;
         h.pct = pct;
+        h.share = share;
+
+        card.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                    v.animate().scaleX(0.985f).scaleY(0.985f).setDuration(90L).start();
+                } else if (event.getAction() == MotionEvent.ACTION_UP
+                        || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(130L).start();
+                }
+                return false;
+            }
+        });
         return h;
     }
 
     private void bind(final Holder h, final AppInfo a) {
         h.name.setText(a.label);
         h.pkg.setText(a.pkg);
-        if (a.cache > 0) {
+        boolean hasCache = a.cache > 0;
+        if (hasCache) {
             h.size.setVisibility(View.VISIBLE);
             h.size.setText(Fmt.bytes(a.cache));
             h.size.setTextColor(Ui.GOLD);
@@ -202,6 +230,8 @@ final class AppAdapter extends BaseAdapter {
             h.pct.setText(ctx.getString(R.string.row_no_cache));
         }
         h.badge.setVisibility(a.isNew ? View.VISIBLE : View.GONE);
+        h.share.setShare(hasCache ? a.cache / (float) totalCache : 0f);
+        h.card.setBackground(selected.contains(a.pkg) ? Ui.glassSelected(ctx, 18) : Ui.glass(ctx, 18));
 
         h.check.setOnCheckedChangeListener(null);
         h.check.setChecked(selected.contains(a.pkg));

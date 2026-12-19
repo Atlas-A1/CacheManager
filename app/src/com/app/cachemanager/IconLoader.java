@@ -137,7 +137,7 @@ final class IconLoader {
         float r = px * 0.24f;
         clip.addRoundRect(new RectF(0, 0, px, px), r, r, Path.Direction.CW);
         c.clipPath(clip);
-        int[] palette = {0xFF334155, 0xFF3B4A63, 0xFF2F4858, 0xFF4A3F5E, 0xFF3E4A3A, 0xFF5A3E3E, 0xFF2E4A5E};
+        int[] palette = {0xFF16324A, 0xFF1E2A4A, 0xFF24304F, 0xFF2A2450, 0xFF123A3A, 0xFF3A2430, 0xFF1B3A4A};
         Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
         bg.setColor(palette[(pkg.hashCode() & 0x7FFFFFFF) % palette.length]);
         c.drawRect(0, 0, px, px, bg);

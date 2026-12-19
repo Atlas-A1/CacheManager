@@ -21,6 +21,7 @@
     <string name="hero_loading">جارٍ القراءة…</string>
     <string name="hero_waiting_root">بانتظار صلاحية الروت</string>
     <string name="hero_share">يشكل %1$s من مساحة التخزين (%2$s)</string>
+    <string name="hero_center_pct">%1$s من التخزين</string>
     <string name="legend_cache">ذاكرة التخزين المؤقت %1$s</string>
     <string name="legend_used">المستخدم %1$s (%2$s)</string>
     <string name="legend_free">المتاح %1$s</string>

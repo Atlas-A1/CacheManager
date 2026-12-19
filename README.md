@@ -19,21 +19,21 @@ A lightweight Android app to inspect per-app cache sizes and clear them in one b
 تطبيق **مدير ذاكرة التخزين المؤقت** مكتوب بلغة Java بدون AndroidX أو Kotlin، ويُبنى بسكربت مباشر (`aapt2` + `javac` + `d8` + `apksigner`) دون Gradle، لواجهة عربية وإنجليزية كاملة.
 
 اسم الحزمة: `com.app.cachemanager`  
-الإصدار الحالي: `1.3` (versionCode 4)  
+الإصدار الحالي: `1.4` (versionCode 5)  
 يتطلب: أندرويد 8.0 (API 26) أو أحدث + صلاحية روت عبر **KernelSU** (لا يوجد وضع بدون روت).
 
 ### المميزات
 
-- **عرض إجمالي ذاكرة التخزين المؤقت** ونسبته من مساحة التخزين مع شريط تخزين (ذاكرة التخزين المؤقت / مستخدم / متاح).
+- **بطاقة رئيسية بحلقة قياس دائرية متحركة** تعرض إجمالي ذاكرة التخزين المؤقت ونسبتها، مع شريط تخزين (ذاكرة التخزين المؤقت / مستخدم / متاح).
 - **عدّادات فورية**: كل التطبيقات، تطبيقات النظام، تطبيقات المستخدم، التطبيقات المعطّلة.
-- **قائمة بكل التطبيقات** مع الأيقونة، اسم الحزمة، حجم ذاكرة التخزين المؤقت، النسبة، بحث فوري وترتيب حسب ذاكرة التخزين المؤقت أو الاسم.
-- **حذف كل ذاكرة التخزين المؤقت** أو تحديد تطبيقات معيّنة (مربع اختيار / ضغط مطوّل / تحديد الكل / حذف المحدد).
+- **قائمة ببطاقات زجاجية لكل تطبيق** مع الأيقونة، اسم الحزمة، حجم ذاكرة التخزين المؤقت، النسبة، شريط نسبة سفلي، بحث فوري وترتيب حسب ذاكرة التخزين المؤقت أو الاسم.
+- **حذف كل ذاكرة التخزين المؤقت** أو تحديد تطبيقات معيّنة (مربع اختيار / ضغط مطوّل / تحديد الكل / حذف المحدد) مع شريط عائم للسفلي يعرض عدد المحدد وحجمه.
 - **شاشة تقدّم** أثناء الحذف وتقرير نهائي بالحجم المحرّر والمدة.
 - **مراقبة حيّة**: إضافة التطبيقات الجديدة تلقائيًا بشارة «جديد» وإشعار ولافتة «تحديد الجديدة»، وإزالة المحذوفة فورًا.
 - **الوضع الآمن** (مفعّل افتراضيًا): يتجاوز 22 تطبيق نظام حساس (System UI، الإعدادات، الهاتف، البلوتوث، مزودو الوسائط، مثبّت الحزم، مدير الصلاحيات…).
 - **قسم الإعدادات**: اختيار اللغة (العربية RTL / English LTR)، المراقبة الحية، الوضع الآمن، ومعلومات «حول التطبيق» مع حالة صلاحية الروت.
 - **ثنائي اللغة بالكامل**: الواجهة، الحوارات، الرسائل، الإشعارات، وتقارير الحذف.
-- **وضع داكن** مخصص.
+- **وضع داكن «Aurora Storage»**: خلفية ليلية بتوهج سماوي/بنفسجي، بطاقات زجاجية، أيقونات Vector، مع إبقاء الذهبي لذاكرة التخزين المؤقت فقط.
 
 ### التثبيت
 
@@ -101,6 +101,8 @@ chmod +x build.sh
 │       ├── PackageEventReceiver.java / BootReceiver.java
 │       ├── AppAdapter.java / AppInfo.java / DiskStats.java
 │       ├── Fmt.java / StorageBar.java / Ui.java / IconLoader.java
+│       ├── AuroraDrawable.java / GlassCardDrawable.java / RingGauge.java
+│       └── LogoView.java / ShareBar.java
 ├── build.sh
 ├── keystore/            # غير مرفوع (مفتاح التوقيع المحلي)
 ├── tools/               # android.jar غير مرفوع
@@ -109,6 +111,7 @@ chmod +x build.sh
 
 ### سجل التغييرات
 
+- **1.4**: تصميم «Aurora Storage» الجديد: خلفية ليلية بتوهج شفقي وشبكة دقيقة، بطاقات زجاجية، حلقة قياس دائرية متحركة، شعار جديد، أزرار أيقونات، شريط عائم للتحديد، شريط نسبة لكل تطبيق، أيقونات Vector، وتباين أفضل مع دعم كامل لـ RTL/LTR.
 - **1.3**: اعتماد المصطلح العربي «ذاكرة التخزين المؤقت» في كل الواجهة والتوثيق بدل «الكاش»، وتغيير اسم التطبيق إلى «مدير ذاكرة التخزين المؤقت»، وتكييف التخطيطات لعرض المصطلح كاملًا.
 - **1.2**: توحيد إحصائيات التخزين مع إعدادات النظام (المساحة الإجمالية الاسمية، الوحدات العشرية، ونسبة المستخدم).
 - **1.1**: إضافة شاشة الإعدادات واللغة الإنجليزية ومحدد اللغة.
@@ -128,21 +131,21 @@ MIT — راجع ملف [LICENSE](LICENSE).
 **Cache Manager** is a lightweight Android app written in plain Java (no AndroidX, no Kotlin) and built with a direct script (`aapt2` + `javac` + `d8` + `apksigner`) instead of Gradle. It provides a complete Arabic/English interface and clears app caches using root (KernelSU).
 
 Package name: `com.app.cachemanager`  
-Current version: `1.3` (versionCode 4)  
+Current version: `1.4` (versionCode 5)  
 Requires: Android 8.0 (API 26)+ and root access via **KernelSU** (no rootless mode).
 
 ### Features
 
-- **Total cache overview** with percentage of storage and a usage bar (cache / used / available).
+- **Hero card with an animated ring gauge** showing total cache size and percentage, plus a storage bar (cache / used / available).
 - **Live counters**: all apps, system apps, user apps, disabled apps.
-- **Full app list** with icon, package name, cache size, percentage, instant search, and sorting by cache or name.
-- **Clear all cache** or select specific apps (checkbox / long-press / select all / clear selected).
+- **Glass-card app list** with icon, package name, cache size, percentage, a thin share bar, instant search, and sorting by cache or name.
+- **Clear all cache** or select specific apps (checkbox / long-press / select all / clear selected) with a floating bottom dock showing the selected count and size.
 - **Progress screen** while clearing and a final report with freed space and elapsed time.
 - **Live monitoring**: newly installed apps are added automatically with a "New" badge, notification and "Select new" banner; removed apps disappear instantly.
 - **Safe mode** (on by default): skips 22 critical system packages (System UI, Settings, Phone, Bluetooth, media providers, package installer, permission controller…).
 - **Settings screen**: language (Arabic RTL / English LTR), live monitoring, safe mode, and an About card showing the root status.
 - **Fully bilingual**: UI, dialogs, messages, notifications and clear reports.
-- **Custom dark theme**.
+- **"Aurora Storage" dark theme**: midnight background with cyan/indigo aurora glows, glass cards, vector icons, and gold reserved for cache.
 
 ### Installation
 
@@ -210,6 +213,8 @@ chmod +x build.sh
 │       ├── PackageEventReceiver.java / BootReceiver.java
 │       ├── AppAdapter.java / AppInfo.java / DiskStats.java
 │       ├── Fmt.java / StorageBar.java / Ui.java / IconLoader.java
+│       ├── AuroraDrawable.java / GlassCardDrawable.java / RingGauge.java
+│       └── LogoView.java / ShareBar.java
 ├── build.sh
 ├── keystore/            # Not uploaded (local signing key)
 ├── tools/               # android.jar not uploaded
@@ -218,6 +223,7 @@ chmod +x build.sh
 
 ### Changelog
 
+- **1.4**: New "Aurora Storage" design: midnight background with aurora glows and a fine dot grid, glass cards, an animated ring gauge, a new logo, icon buttons, a floating selection dock, a per-app share bar, vector icons, and improved contrast with full RTL/LTR support.
 - **1.3**: The Arabic UI now uses the standard term «ذاكرة التخزين المؤقت» throughout instead of «الكاش», the app name is now «مدير ذاكرة التخزين المؤقت», and the layouts adapt to fit the full term. English strings are unchanged.
 - **1.2**: Storage stats now match Android Settings (nominal total storage, decimal units, and used percentage).
 - **1.1**: Added the settings screen, English language, and language chooser.

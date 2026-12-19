@@ -21,6 +21,7 @@
     <string name="hero_loading">Reading…</string>
     <string name="hero_waiting_root">Waiting for root access</string>
     <string name="hero_share">%1$s of storage (%2$s)</string>
+    <string name="hero_center_pct">%1$s of storage</string>
     <string name="legend_cache">Cache %1$s</string>
     <string name="legend_used">Used %1$s (%2$s)</string>
     <string name="legend_free">Free %1$s</string>

@@ -18,6 +18,7 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
@@ -27,6 +28,7 @@ import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
@@ -75,8 +77,10 @@ public class MainActivity extends Activity {
     private AppAdapter adapter;
     private ListView listView;
     private EditText searchBox;
-    private TextView refreshBtn, sortBtn;
-    private TextView heroValue, heroSub, legCache, legUsed, legFree;
+    private ImageView refreshBtn;
+    private TextView sortBtn;
+    private TextView heroValue, heroPct, heroSub, legCache, legUsed, legFree;
+    private RingGauge ringGauge;
     private StorageBar storageBar;
     private TextView statTotal, statSystem, statUser, statDisabled;
     private LinearLayout rootBanner;
@@ -232,62 +236,71 @@ public class MainActivity extends Activity {
 
     private View buildUi() {
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Ui.BG);
+        root.setBackground(new AuroraDrawable(this));
         root.setLayoutDirection(Loc.isEnglish(this) ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setFitsSystemWindows(true);
-        content.setBackgroundColor(Ui.BG);
         root.addView(content, new FrameLayout.LayoutParams(MP, MP));
 
         // ----- top bar -----
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.VERTICAL);
-        top.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 6));
+        top.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 4));
 
-        top.addView(Ui.text(this, getString(R.string.app_name), 18f, Ui.TEXT, true),
-                new LinearLayout.LayoutParams(MP, WC));
+        LinearLayout titleRow = new LinearLayout(this);
+        titleRow.setOrientation(LinearLayout.HORIZONTAL);
+        titleRow.setGravity(Gravity.CENTER_VERTICAL);
+        LogoView logo = new LogoView(this);
+        titleRow.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
+        TextView title = Ui.text(this, getString(R.string.app_name), 18f, Ui.TEXT, true);
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, WC, 1f);
+        titleLp.setMarginStart(Ui.dp(this, 10));
+        titleRow.addView(title, titleLp);
+        top.addView(titleRow, new LinearLayout.LayoutParams(MP, WC));
 
         LinearLayout topRow = new LinearLayout(this);
         topRow.setOrientation(LinearLayout.HORIZONTAL);
         topRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams topRowLp = new LinearLayout.LayoutParams(MP, WC);
-        topRowLp.topMargin = Ui.dp(this, 2);
+        topRowLp.topMargin = Ui.dp(this, 8);
         top.addView(topRow, topRowLp);
 
         TextView subtitle = Ui.text(this, getString(R.string.subtitle), 11.5f, Ui.MUTED, false);
         LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(0, WC, 1f);
-        subLp.setMarginEnd(Ui.dp(this, 6));
+        subLp.setMarginEnd(Ui.dp(this, 8));
         topRow.addView(subtitle, subLp);
 
-        TextView settingsBtn = Ui.button(this, getString(R.string.settings), 12f, Ui.GOLD, Ui.CARD2, Ui.BORDER);
-        settingsBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 9), Ui.dp(this, 10), Ui.dp(this, 9));
+        ImageView settingsBtn = Ui.iconButton(this, R.drawable.ic_settings, Ui.MUTED, 40, 20);
+        settingsBtn.setContentDescription(getString(R.string.settings));
         settingsBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 openSettings();
             }
         });
-        topRow.addView(settingsBtn, new LinearLayout.LayoutParams(WC, WC));
+        topRow.addView(settingsBtn, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
 
-        refreshBtn = Ui.button(this, getString(R.string.refresh), 12f, Ui.GOLD, Ui.CARD2, Ui.BORDER);
-        refreshBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 9), Ui.dp(this, 10), Ui.dp(this, 9));
+        refreshBtn = Ui.iconButton(this, R.drawable.ic_refresh, Ui.ACCENT, 40, 20);
+        refreshBtn.setContentDescription(getString(R.string.refresh));
         refreshBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 if (!loading && !cleaning) reload(true);
             }
         });
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(WC, WC);
-        rlp.setMarginStart(Ui.dp(this, 6));
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40));
+        rlp.setMarginStart(Ui.dp(this, 8));
         topRow.addView(refreshBtn, rlp);
         content.addView(top, new LinearLayout.LayoutParams(MP, WC));
 
         // ----- search row -----
         LinearLayout searchRow = new LinearLayout(this);
         searchRow.setOrientation(LinearLayout.VERTICAL);
-        searchRow.setPadding(Ui.dp(this, 16), Ui.dp(this, 6), Ui.dp(this, 16), Ui.dp(this, 8));
+        searchRow.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
 
         searchBox = new EditText(this);
         searchBox.setHint(getString(R.string.search_hint));
@@ -297,8 +310,9 @@ public class MainActivity extends Activity {
         searchBox.setSingleLine(true);
         searchBox.setInputType(InputType.TYPE_CLASS_TEXT);
         searchBox.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        searchBox.setBackground(Ui.roundStroke(Ui.CARD2, Ui.dp(this, 14), Ui.BORDER, 1));
-        searchBox.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 14), Ui.dp(this, 10));
+        searchBox.setBackground(Ui.glassSoft(this, 16));
+        searchBox.setPadding(Ui.dp(this, 14), Ui.dp(this, 11), Ui.dp(this, 14), Ui.dp(this, 11));
+        Ui.tintCompound(searchBox, R.drawable.ic_search, Ui.MUTED);
         searchBox.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -319,8 +333,10 @@ public class MainActivity extends Activity {
         LinearLayout sortRow = new LinearLayout(this);
         sortRow.setOrientation(LinearLayout.HORIZONTAL);
         sortRow.setGravity(Gravity.START);
-        sortBtn = Ui.button(this, getString(R.string.sort_cache), 11.5f, Ui.GOLD, Ui.CARD2, Ui.BORDER);
+        sortBtn = Ui.button(this, getString(R.string.sort_cache), 11.5f, Ui.ACCENT, Ui.CARD2, Ui.BORDER);
         sortBtn.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        sortBtn.setBackground(Ui.pill(this, Ui.CARD2, 0x332F4466));
+        Ui.tintCompound(sortBtn, R.drawable.ic_sort, Ui.ACCENT);
         sortBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -355,16 +371,15 @@ public class MainActivity extends Activity {
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(Ui.dp(this, 14), Ui.dp(this, 4), Ui.dp(this, 14), Ui.dp(this, 2));
+        header.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 2));
         header.addView(buildHeroCard());
-        header.addView(buildStatsGrid());
         rootBanner = buildRootBanner();
         header.addView(rootBanner);
         header.addView(buildClearButton());
-        safeToggle = Ui.text(this, "", 12f, Ui.GREEN, true);
+        safeToggle = Ui.text(this, "", 11.5f, Ui.GREEN, true);
         safeToggle.setGravity(Gravity.CENTER);
-        safeToggle.setPadding(Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 4));
-        safeToggle.setLayoutParams(marginLp(MP, WC, 2, 0, 0, 0));
+        safeToggle.setPadding(Ui.dp(this, 12), Ui.dp(this, 9), Ui.dp(this, 12), Ui.dp(this, 9));
+        safeToggle.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 8), 0, 0, 0));
         safeToggle.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -375,6 +390,7 @@ public class MainActivity extends Activity {
         header.addView(safeToggle);
         newBanner = buildNewBanner();
         header.addView(newBanner);
+        header.addView(buildStatsGrid());
         header.addView(buildSectionRow());
 
         listView.addHeaderView(header, null, false);
@@ -385,10 +401,14 @@ public class MainActivity extends Activity {
         bottomBar.setOrientation(LinearLayout.HORIZONTAL);
         bottomBar.setGravity(Gravity.CENTER_VERTICAL);
         bottomBar.setVisibility(View.GONE);
-        bottomAction = Ui.text(this, getString(R.string.clear_selected), 14f, 0xFFFFFFFF, true);
+        bottomBar.setPadding(Ui.dp(this, 7), Ui.dp(this, 7), Ui.dp(this, 7), Ui.dp(this, 7));
+        bottomBar.setBackground(Ui.glass(this, 22));
+        bottomBar.setElevation(Ui.dp(this, 8));
+        bottomAction = Ui.text(this, getString(R.string.clear_selected), 13.5f, 0xFFFFFFFF, true);
         bottomAction.setGravity(Gravity.CENTER);
-        bottomAction.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
-        bottomAction.setBackground(Ui.gradientRound(Ui.RED_BTN, Ui.RED_BTN_DARK, Ui.dp(this, 14)));
+        bottomAction.setPadding(Ui.dp(this, 14), Ui.dp(this, 13), Ui.dp(this, 14), Ui.dp(this, 13));
+        bottomAction.setBackground(Ui.gradientRound(Ui.RED_BTN, Ui.RED_BTN_DARK, Ui.dp(this, 16)));
+        Ui.tintCompound(bottomAction, R.drawable.ic_trash, 0xFFFFFFFF);
         bottomAction.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -396,8 +416,9 @@ public class MainActivity extends Activity {
             }
         });
         bottomBar.addView(bottomAction, new LinearLayout.LayoutParams(0, WC, 1f));
-        bottomCancel = Ui.button(this, getString(R.string.cancel), 13f, Ui.MUTED, Ui.CARD2, Ui.BORDER);
-        bottomCancel.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 12));
+        bottomCancel = Ui.button(this, getString(R.string.cancel), 12.5f, Ui.MUTED, Ui.CARD2, Ui.BORDER);
+        bottomCancel.setPadding(Ui.dp(this, 16), Ui.dp(this, 13), Ui.dp(this, 16), Ui.dp(this, 13));
+        bottomCancel.setBackground(Ui.pill(this, Ui.CARD2, 0x332F4466));
         bottomCancel.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -413,24 +434,27 @@ public class MainActivity extends Activity {
 
         // ----- progress overlay -----
         overlay = new FrameLayout(this);
-        overlay.setBackgroundColor(0xD9060E1A);
+        overlay.setBackgroundColor(0xE605080F);
+        overlay.setElevation(Ui.dp(this, 40));
         overlay.setClickable(true);
         overlay.setVisibility(View.GONE);
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(Ui.dp(this, 22), Ui.dp(this, 20), Ui.dp(this, 22), Ui.dp(this, 20));
-        card.setBackground(Ui.roundStroke(Ui.CARD, Ui.dp(this, 20), Ui.BORDER, 1));
-        overlayTitle = Ui.text(this, getString(R.string.clean_title), 18f, Ui.TEXT, true);
+        card.setPadding(Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22));
+        card.setBackground(Ui.glass(this, 24));
+        card.setElevation(Ui.dp(this, 10));
+        overlayTitle = Ui.text(this, getString(R.string.clean_title), 18.5f, Ui.TEXT, true);
         card.addView(overlayTitle);
-        overlayDetail = Ui.text(this, "", 13f, Ui.GOLD, true);
+        overlayDetail = Ui.text(this, "", 13f, Ui.ACCENT, true);
         overlayDetail.setSingleLine(true);
         overlayDetail.setPadding(0, 0, 0, 0);
         card.addView(overlayDetail, marginLp(MP, WC, 8, 0, 0, 0));
         overlayProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         overlayProgress.setMax(1000);
-        overlayProgress.setProgressTintList(ColorStateList.valueOf(Ui.GOLD));
-        overlayProgress.setProgressBackgroundTintList(ColorStateList.valueOf(Ui.CARD2));
-        card.addView(overlayProgress, marginLp(MP, WC, 16, 0, 0, 0));
+        overlayProgress.setMinimumHeight(Ui.dp(this, 6));
+        overlayProgress.setProgressTintList(ColorStateList.valueOf(Ui.ACCENT));
+        overlayProgress.setProgressBackgroundTintList(ColorStateList.valueOf(Ui.CARD3));
+        card.addView(overlayProgress, marginLp(MP, Ui.dp(this, 6), Ui.dp(this, 16), 0, 0, 0));
         overlayNote = Ui.text(this, getString(R.string.clean_note), 11f, Ui.MUTED, false);
         card.addView(overlayNote, marginLp(MP, WC, 6, 0, 0, 0));
         FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(MP, WC);
@@ -452,17 +476,22 @@ public class MainActivity extends Activity {
     private LinearLayout settingsCard() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 15), Ui.dp(this, 16), Ui.dp(this, 15));
-        card.setBackground(Ui.roundStroke(Ui.CARD, Ui.dp(this, 18), Ui.BORDER, 1));
-        card.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 10), 0, 0, 0));
+        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
+        card.setBackground(Ui.glass(this, 20));
+        card.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 12), 0, 0, 0));
         return card;
     }
 
     private View buildSettingsScreen() {
         FrameLayout wrap = new FrameLayout(this);
         wrap.setBackgroundColor(Ui.BG);
+        wrap.setElevation(Ui.dp(this, 20));
         wrap.setClickable(true);
         wrap.setVisibility(View.GONE);
+
+        View aurora = new View(this);
+        aurora.setBackground(new AuroraDrawable(this));
+        wrap.addView(aurora, new FrameLayout.LayoutParams(MP, MP));
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -473,15 +502,15 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 8));
-        TextView back = Ui.button(this, getString(R.string.back), 12f, Ui.GOLD, Ui.CARD2, Ui.BORDER);
-        back.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        ImageView back = Ui.iconButton(this, R.drawable.ic_back, Ui.TEXT, 40, 20);
+        back.setContentDescription(getString(R.string.back));
         back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 closeSettings();
             }
         });
-        header.addView(back, new LinearLayout.LayoutParams(WC, WC));
+        header.addView(back, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
         TextView title = Ui.text(this, getString(R.string.settings_title), 21f, Ui.TEXT, true);
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WC, 1f);
         tlp.setMarginStart(Ui.dp(this, 12));
@@ -565,12 +594,17 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(Ui.dp(this, 12), Ui.dp(this, 11), Ui.dp(this, 12), Ui.dp(this, 11));
-        row.setBackground(Ui.roundStroke(Ui.CARD2, Ui.dp(this, 14), Ui.BORDER, 1));
+        row.setBackground(Ui.glassSoft(this, 14));
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(Ui.text(this, name, 15f, Ui.TEXT, true));
-        col.addView(Ui.text(this, desc, 12f, Ui.MUTED, false), marginLp(WC, WC, Ui.dp(this, 2), 0, 0, 0));
+        int align = Loc.isEnglish(this) ? Gravity.LEFT : Gravity.RIGHT;
+        TextView langName = Ui.text(this, name, 15f, Ui.TEXT, true);
+        langName.setGravity(align);
+        TextView langDesc = Ui.text(this, desc, 12f, Ui.MUTED, false);
+        langDesc.setGravity(align);
+        col.addView(langName);
+        col.addView(langDesc, marginLp(WC, WC, Ui.dp(this, 2), 0, 0, 0));
         row.addView(col, new LinearLayout.LayoutParams(0, WC, 1f));
 
         TextView check = Ui.text(this, "○", 19f, Ui.MUTED, true);
@@ -594,7 +628,7 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
-        row.setBackground(Ui.roundStroke(Ui.CARD2, Ui.dp(this, 14), Ui.BORDER, 1));
+        row.setBackground(Ui.glassSoft(this, 14));
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -602,7 +636,7 @@ public class MainActivity extends Activity {
         col.addView(Ui.text(this, desc, 12f, Ui.MUTED, false), marginLp(WC, WC, Ui.dp(this, 2), 0, 0, 0));
         row.addView(col, new LinearLayout.LayoutParams(0, WC, 1f));
 
-        check.setButtonTintList(ColorStateList.valueOf(Ui.GOLD));
+        check.setButtonTintList(ColorStateList.valueOf(Ui.ACCENT));
         check.setClickable(false);
         check.setFocusable(false);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(WC, WC);
@@ -668,11 +702,11 @@ public class MainActivity extends Activity {
     private void styleLanguageRow(LinearLayout row, TextView check, boolean selected) {
         if (row == null || check == null) return;
         if (selected) {
-            row.setBackground(Ui.roundStroke(Ui.GOLD_BG, Ui.dp(this, 14), Ui.GOLD, 1));
+            row.setBackground(Ui.glassSelected(this, 14));
             check.setText("●");
-            check.setTextColor(Ui.GOLD);
+            check.setTextColor(Ui.ACCENT);
         } else {
-            row.setBackground(Ui.roundStroke(Ui.CARD2, Ui.dp(this, 14), Ui.BORDER, 1));
+            row.setBackground(Ui.glassSoft(this, 14));
             check.setText("○");
             check.setTextColor(Ui.MUTED);
         }
@@ -702,24 +736,49 @@ public class MainActivity extends Activity {
     private View buildHeroCard() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(Ui.dp(this, 18), Ui.dp(this, 16), Ui.dp(this, 18), Ui.dp(this, 16));
-        card.setBackground(Ui.roundStroke(Ui.CARD, Ui.dp(this, 20), Ui.BORDER, 1));
+        card.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 14));
+        card.setBackground(Ui.glass(this, 24));
+        card.setElevation(Ui.dp(this, 2));
         card.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 6), 0, 0, 0));
 
-        card.addView(Ui.text(this, getString(R.string.hero_total), 13f, Ui.MUTED, false));
-        heroValue = Ui.text(this, "—", 38f, Ui.GOLD, true);
-        card.addView(heroValue, marginLp(WC, WC, Ui.dp(this, 2), 0, 0, 0));
-        heroSub = Ui.text(this, getString(R.string.hero_loading), 12f, Ui.MUTED, false);
-        card.addView(heroSub, marginLp(WC, WC, Ui.dp(this, 2), 0, 0, 0));
+        card.addView(Ui.text(this, getString(R.string.hero_total), 12f, Ui.MUTED, false),
+                new LinearLayout.LayoutParams(MP, WC));
+
+        FrameLayout ringWrap = new FrameLayout(this);
+        ringGauge = new RingGauge(this);
+        FrameLayout.LayoutParams rgLp = new FrameLayout.LayoutParams(Ui.dp(this, 164), Ui.dp(this, 164));
+        rgLp.gravity = Gravity.CENTER;
+        ringWrap.addView(ringGauge, rgLp);
+
+        LinearLayout center = new LinearLayout(this);
+        center.setOrientation(LinearLayout.VERTICAL);
+        center.setGravity(Gravity.CENTER);
+        heroValue = Ui.display(this, "—", 28f, Ui.GOLD);
+        heroValue.setGravity(Gravity.CENTER);
+        heroValue.setSingleLine(true);
+        heroPct = Ui.text(this, getString(R.string.hero_center_pct, "—"), 10f, Ui.MUTED, false);
+        heroPct.setGravity(Gravity.CENTER);
+        heroPct.setSingleLine(true);
+        center.addView(heroValue, new LinearLayout.LayoutParams(MP, WC));
+        center.addView(heroPct, marginLp(MP, WC, Ui.dp(this, 2), 0, 0, 0));
+        FrameLayout.LayoutParams cLp = new FrameLayout.LayoutParams(MP, WC);
+        cLp.gravity = Gravity.CENTER;
+        cLp.setMargins(Ui.dp(this, 32), 0, Ui.dp(this, 32), 0);
+        ringWrap.addView(center, cLp);
+        card.addView(ringWrap, new LinearLayout.LayoutParams(MP, WC));
+
+        heroSub = Ui.text(this, getString(R.string.hero_loading), 11f, Ui.MUTED, false);
+        heroSub.setGravity(Gravity.CENTER);
+        card.addView(heroSub, marginLp(MP, WC, Ui.dp(this, 2), 0, 0, 0));
 
         storageBar = new StorageBar(this);
-        card.addView(storageBar, marginLp(MP, Ui.dp(this, 12), Ui.dp(this, 14), 0, 0, 0));
+        card.addView(storageBar, marginLp(MP, Ui.dp(this, 8), Ui.dp(this, 12), 0, 0, 0));
 
         LinearLayout legend = new LinearLayout(this);
         legend.setOrientation(LinearLayout.VERTICAL);
-        legCache = Ui.text(this, getString(R.string.legend_cache, "—"), 11f, Ui.MUTED, false);
-        legUsed = Ui.text(this, getString(R.string.legend_used, "—", "—"), 11f, Ui.MUTED, false);
-        legFree = Ui.text(this, getString(R.string.legend_free, "—"), 11f, Ui.MUTED, false);
+        legCache = Ui.text(this, getString(R.string.legend_cache, "—"), 10.5f, Ui.MUTED, false);
+        legUsed = Ui.text(this, getString(R.string.legend_used, "—", "—"), 10.5f, Ui.MUTED, false);
+        legFree = Ui.text(this, getString(R.string.legend_free, "—"), 10.5f, Ui.MUTED, false);
         LinearLayout legendRow1 = new LinearLayout(this);
         legendRow1.setOrientation(LinearLayout.HORIZONTAL);
         legendRow1.setGravity(Gravity.CENTER_VERTICAL);
@@ -727,13 +786,13 @@ public class MainActivity extends Activity {
         LinearLayout legendRow2 = new LinearLayout(this);
         legendRow2.setOrientation(LinearLayout.HORIZONTAL);
         legendRow2.setGravity(Gravity.CENTER_VERTICAL);
-        addLegend(legendRow2, 0xFF3E5C8A, legUsed, 0);
-        addLegend(legendRow2, 0xFF334155, legFree, Ui.dp(this, 12));
+        addLegend(legendRow2, Ui.ACCENT2, legUsed, 0);
+        addLegend(legendRow2, 0xFF334155, legFree, Ui.dp(this, 8));
         legend.addView(legendRow1, new LinearLayout.LayoutParams(MP, WC));
         LinearLayout.LayoutParams legend2Lp = new LinearLayout.LayoutParams(MP, WC);
-        legend2Lp.topMargin = Ui.dp(this, 4);
+        legend2Lp.topMargin = Ui.dp(this, 5);
         legend.addView(legendRow2, legend2Lp);
-        card.addView(legend, marginLp(MP, WC, Ui.dp(this, 10), 0, 0, 0));
+        card.addView(legend, marginLp(MP, WC, Ui.dp(this, 8), 0, 0, 0));
         return card;
     }
 
@@ -741,11 +800,13 @@ public class MainActivity extends Activity {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.HORIZONTAL);
         item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(Ui.dp(this, 7), Ui.dp(this, 5), Ui.dp(this, 7), Ui.dp(this, 5));
+        item.setBackground(Ui.pill(this, 0x66121D30, 0x332F4466));
         View dot = new View(this);
         dot.setBackground(Ui.circle(color));
-        item.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 8), Ui.dp(this, 8)));
+        item.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 7), Ui.dp(this, 7)));
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(WC, WC);
-        tlp.setMarginStart(Ui.dp(this, 4));
+        tlp.setMarginStart(Ui.dp(this, 5));
         item.addView(label, tlp);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(WC, WC);
         ilp.setMarginStart(marginStart);
@@ -773,10 +834,21 @@ public class MainActivity extends Activity {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
-        tile.setBackground(Ui.roundStroke(Ui.CARD, Ui.dp(this, 16), Ui.BORDER, 1));
-        TextView val = Ui.text(this, "—", 24f, color, true);
-        tile.addView(val);
-        tile.addView(Ui.text(this, label, 12f, Ui.MUTED, false), marginLp(WC, WC, Ui.dp(this, 2), 0, 0, 0));
+        tile.setBackground(Ui.glassSoft(this, 18));
+        tile.setElevation(Ui.dp(this, 1));
+        LinearLayout labelRow = new LinearLayout(this);
+        labelRow.setOrientation(LinearLayout.HORIZONTAL);
+        labelRow.setGravity(Gravity.CENTER_VERTICAL);
+        View dot = new View(this);
+        dot.setBackground(Ui.circle(color));
+        labelRow.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 6), Ui.dp(this, 6)));
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(WC, WC);
+        llp.setMarginStart(Ui.dp(this, 6));
+        labelRow.addView(Ui.text(this, label, 11.5f, Ui.MUTED, false), llp);
+        tile.addView(labelRow, new LinearLayout.LayoutParams(MP, WC));
+        TextView val = Ui.display(this, "—", 26f, color);
+        val.setSingleLine(true);
+        tile.addView(val, marginLp(WC, WC, Ui.dp(this, 4), 0, 0, 0));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, WC, 1f);
         if (first) lp.setMarginEnd(Ui.dp(this, 4));
         else lp.setMarginStart(Ui.dp(this, 4));
@@ -787,13 +859,14 @@ public class MainActivity extends Activity {
     private LinearLayout buildRootBanner() {
         LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.VERTICAL);
-        b.setPadding(Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14), Ui.dp(this, 14));
-        b.setBackground(Ui.roundStroke(Ui.RED_BG, Ui.dp(this, 16), Ui.RED_BORDER, 1));
+        b.setPadding(Ui.dp(this, 16), Ui.dp(this, 15), Ui.dp(this, 16), Ui.dp(this, 15));
+        b.setBackground(Ui.glassDanger(this, 18));
         b.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 12), 0, 0, 0));
         b.addView(Ui.text(this, getString(R.string.root_banner_title), 14f, Ui.RED, true));
         rootBannerSub = Ui.text(this, getString(R.string.root_banner_sub), 12f, Ui.TEXT, false);
         b.addView(rootBannerSub, marginLp(MP, WC, Ui.dp(this, 4), 0, 0, 0));
         TextView btn = Ui.button(this, getString(R.string.root_retry), 13f, Ui.TEXT, Ui.CARD2, Ui.BORDER);
+        btn.setBackground(Ui.pill(this, Ui.CARD2, 0x552F4466));
         btn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -808,13 +881,15 @@ public class MainActivity extends Activity {
     private View buildClearButton() {
         clearAllBtn = new TextView(this);
         clearAllBtn.setText(getString(R.string.clear_all));
-        clearAllBtn.setTextSize(15.5f);
+        clearAllBtn.setTextSize(15f);
         clearAllBtn.setTextColor(0xFFFFFFFF);
-        clearAllBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        clearAllBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         clearAllBtn.setGravity(Gravity.CENTER);
         clearAllBtn.setPadding(Ui.dp(this, 16), Ui.dp(this, 15), Ui.dp(this, 16), Ui.dp(this, 15));
         clearAllBtn.setBackground(Ui.gradientRound(Ui.RED_BTN, Ui.RED_BTN_DARK, Ui.dp(this, 18)));
-        clearAllBtn.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 14), 0, 0, 0));
+        clearAllBtn.setElevation(Ui.dp(this, 4));
+        Ui.tintCompound(clearAllBtn, R.drawable.ic_trash, 0xFFFFFFFF);
+        clearAllBtn.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 12), 0, 0, 0));
         clearAllBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -827,8 +902,8 @@ public class MainActivity extends Activity {
     private LinearLayout buildNewBanner() {
         LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.VERTICAL);
-        b.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
-        b.setBackground(Ui.roundStroke(Ui.GREEN_BG, Ui.dp(this, 16), Ui.GREEN_BORDER, 1));
+        b.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
+        b.setBackground(Ui.glassSuccess(this, 18));
         b.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 12), 0, 0, 0));
         newBannerTitle = Ui.text(this, getString(R.string.new_title), 14f, Ui.GREEN, true);
         b.addView(newBannerTitle);
@@ -838,6 +913,7 @@ public class MainActivity extends Activity {
         btns.setOrientation(LinearLayout.HORIZONTAL);
         newBannerSelect = Ui.button(this, getString(R.string.new_select), 12f, Ui.GREEN, Ui.CARD2, Ui.BORDER);
         newBannerSelect.setPadding(Ui.dp(this, 8), Ui.dp(this, 9), Ui.dp(this, 8), Ui.dp(this, 9));
+        newBannerSelect.setBackground(Ui.pill(this, Ui.CARD2, 0x5534D399));
         newBannerSelect.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -852,6 +928,7 @@ public class MainActivity extends Activity {
         });
         newBannerDismiss = Ui.button(this, getString(R.string.new_dismiss), 12f, Ui.MUTED, Ui.CARD2, Ui.BORDER);
         newBannerDismiss.setPadding(Ui.dp(this, 8), Ui.dp(this, 9), Ui.dp(this, 8), Ui.dp(this, 9));
+        newBannerDismiss.setBackground(Ui.pill(this, Ui.CARD2, 0x332F4466));
         newBannerDismiss.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -875,8 +952,10 @@ public class MainActivity extends Activity {
         row.setLayoutParams(new LinearLayout.LayoutParams(MP, WC));
         sectionTitle = Ui.text(this, getString(R.string.section_apps), 15f, Ui.TEXT, true);
         row.addView(sectionTitle, new LinearLayout.LayoutParams(0, WC, 1f));
-        selectAllBtn = Ui.text(this, getString(R.string.select_all), 12f, Ui.GOLD, true);
+        selectAllBtn = Ui.text(this, getString(R.string.select_all), 11.5f, Ui.ACCENT, true);
         selectAllBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+        selectAllBtn.setBackground(Ui.pill(this, Ui.CARD2, 0x332F4466));
+        Ui.tintCompound(selectAllBtn, R.drawable.ic_check, Ui.ACCENT);
         selectAllBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -905,8 +984,8 @@ public class MainActivity extends Activity {
         }
         loading = true;
         if (userInitiated) {
-            refreshBtn.setText(getString(R.string.refreshing));
-            refreshBtn.setAlpha(0.6f);
+            refreshBtn.animate().rotationBy(360f).setDuration(650L).start();
+            refreshBtn.setAlpha(0.55f);
         }
         bg.execute(new Runnable() {
             @Override
@@ -917,7 +996,6 @@ public class MainActivity extends Activity {
                     public void run() {
                         if (isFinishing() || isDestroyed()) return;
                         loading = false;
-                        refreshBtn.setText(getString(R.string.refresh));
                         refreshBtn.setAlpha(1f);
                         applySnapshot(s);
                         if (pendingReload) {
@@ -938,7 +1016,10 @@ public class MainActivity extends Activity {
                     s.error == null ? getString(R.string.err_root_denied) : s.error));
             if (allApps.isEmpty()) {
                 heroValue.setText("—");
+                heroPct.setText(getString(R.string.hero_center_pct, "—"));
                 heroSub.setText(getString(R.string.hero_waiting_root));
+                storageBar.setData(0, 0, 0);
+                ringGauge.setData(0, 0, 0);
                 statTotal.setText("—");
                 statSystem.setText("—");
                 statUser.setText("—");
@@ -969,11 +1050,13 @@ public class MainActivity extends Activity {
         if (snap == null) return;
         double p = snap.totalBytes > 0 ? snap.totalCache * 100.0 / snap.totalBytes : 0;
         heroValue.setText(Fmt.bytes(snap.totalCache));
+        heroPct.setText(getString(R.string.hero_center_pct, Fmt.pct2(p)));
         heroSub.setText(getString(R.string.hero_share, Fmt.pct2(p), Fmt.bytes(snap.totalBytes)));
         long used = Math.max(0, snap.totalBytes - snap.freeBytes);
         long usedOther = Math.max(0, used - snap.totalCache);
         long free = Math.max(0, snap.freeBytes);
         storageBar.setData(snap.totalCache, usedOther, free);
+        ringGauge.setData(snap.totalCache, usedOther, free);
         legCache.setText(getString(R.string.legend_cache, Fmt.bytes(snap.totalCache)));
         legUsed.setText(getString(R.string.legend_used, Fmt.bytes(used),
                 Fmt.pct2(snap.totalBytes > 0 ? used * 100.0 / snap.totalBytes : 0)));
@@ -985,6 +1068,7 @@ public class MainActivity extends Activity {
         clearAllBtn.setText(snap.totalCache > 0
                 ? getString(R.string.clear_all_with_size, Fmt.bytes(snap.totalCache))
                 : getString(R.string.nothing_to_clear));
+        clearAllBtn.setAlpha(snap.totalCache > 0 ? 1f : 0.55f);
         updateNewBanner();
     }
 
@@ -1443,9 +1527,13 @@ public class MainActivity extends Activity {
         if (safe) {
             safeToggle.setText(getString(R.string.safe_on, CleanEngine.SAFE_SET.size()));
             safeToggle.setTextColor(Ui.GREEN);
+            safeToggle.setBackground(Ui.glassSuccess(this, 14));
+            Ui.tintCompound(safeToggle, R.drawable.ic_shield, Ui.GREEN);
         } else {
             safeToggle.setText(getString(R.string.safe_off));
             safeToggle.setTextColor(Ui.GOLD);
+            safeToggle.setBackground(Ui.glassGold(this, 14));
+            Ui.tintCompound(safeToggle, R.drawable.ic_shield, Ui.GOLD);
         }
         syncCheck(settingsSafeCheck, safe);
     }
