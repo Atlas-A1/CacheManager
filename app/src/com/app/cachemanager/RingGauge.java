@@ -22,6 +22,7 @@ final class RingGauge extends View {
     private float usedFraction;
     private float cacheFraction;
     private float progress;
+    private float strokeW;
     private ValueAnimator animator;
     private SweepGradient usedShader;
     private SweepGradient cacheShader;
@@ -29,14 +30,15 @@ final class RingGauge extends View {
     RingGauge(Context c) {
         super(c);
         density = c.getResources().getDisplayMetrics().density;
+        strokeW = 13f * density;
         track.setStyle(Paint.Style.STROKE);
-        track.setStrokeWidth(13f * density);
+        track.setStrokeWidth(strokeW);
         track.setColor(0xFF17243A);
         arc.setStyle(Paint.Style.STROKE);
-        arc.setStrokeWidth(13f * density);
+        arc.setStrokeWidth(strokeW);
         arc.setStrokeCap(Paint.Cap.ROUND);
         glow.setStyle(Paint.Style.STROKE);
-        glow.setStrokeWidth(21f * density);
+        glow.setStrokeWidth(strokeW * 1.6f);
         glow.setStrokeCap(Paint.Cap.ROUND);
         ticks.setStyle(Paint.Style.STROKE);
         ticks.setStrokeWidth(1.2f * density);
@@ -79,6 +81,11 @@ final class RingGauge extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
+        strokeW = Math.max(8f * density, Math.min(13f * density, Math.min(w, h) * 0.085f));
+        track.setStrokeWidth(strokeW);
+        arc.setStrokeWidth(strokeW);
+        glow.setStrokeWidth(strokeW * 1.6f);
+        ticks.setStrokeWidth(Math.max(1f * density, strokeW * 0.09f));
         float cx = w / 2f;
         float cy = h / 2f;
         usedShader = new SweepGradient(cx, cy,
@@ -99,16 +106,16 @@ final class RingGauge extends View {
         if (w <= 0 || h <= 0) return;
         float cx = w / 2f;
         float cy = h / 2f;
-        float stroke = 13f * density;
-        float radius = Math.min(cx, cy) - 12f * density - stroke / 2f;
+        float stroke = strokeW;
+        float radius = Math.min(cx, cy) - 10f * density - stroke / 2f;
         if (radius <= 0) return;
         oval.set(cx - radius, cy - radius, cx + radius, cy + radius);
 
         // Outer tick ring.
-        float outer = radius + stroke / 2f + 5f * density;
+        float outer = radius + stroke / 2f + 4f * density;
         for (int i = 0; i < 60; i++) {
             double a = Math.toRadians(i * 6 - 90);
-            float len = (i % 5 == 0) ? 4.2f * density : 2.1f * density;
+            float len = (i % 5 == 0) ? 3.8f * density : 1.9f * density;
             float x1 = cx + (float) Math.cos(a) * outer;
             float y1 = cy + (float) Math.sin(a) * outer;
             float x2 = cx + (float) Math.cos(a) * (outer + len);

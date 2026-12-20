@@ -12,6 +12,8 @@
     <string name="search_hint">ابحث عن تطبيق…</string>
     <string name="sort_cache">ترتيب: ذاكرة التخزين المؤقت</string>
     <string name="sort_name">ترتيب: الاسم</string>
+    <string name="sort_cache_short">ذاكرة التخزين المؤقت</string>
+    <string name="sort_name_short">الاسم</string>
     <string name="cancel">إلغاء</string>
     <string name="close">إغلاق</string>
     <string name="ok">حسنًا</string>

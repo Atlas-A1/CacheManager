@@ -36,6 +36,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -244,37 +245,33 @@ public class MainActivity extends Activity {
         content.setFitsSystemWindows(true);
         root.addView(content, new FrameLayout.LayoutParams(MP, MP));
 
-        // ----- top bar -----
+        // ----- top bar: logo, title, settings and refresh in one row -----
         LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.VERTICAL);
-        top.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 4));
+        top.setOrientation(LinearLayout.HORIZONTAL);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 2));
 
-        LinearLayout titleRow = new LinearLayout(this);
-        titleRow.setOrientation(LinearLayout.HORIZONTAL);
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
         LogoView logo = new LogoView(this);
-        titleRow.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
-        TextView title = Ui.text(this, getString(R.string.app_name), 18f, Ui.TEXT, true);
+        top.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34)));
+
+        LinearLayout titleCol = new LinearLayout(this);
+        titleCol.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams titleColLp = new LinearLayout.LayoutParams(0, WC, 1f);
+        titleColLp.setMarginStart(Ui.dp(this, 10));
+        titleColLp.setMarginEnd(Ui.dp(this, 6));
+        top.addView(titleCol, titleColLp);
+
+        TextView title = Ui.text(this, getString(R.string.app_name), 16.5f, Ui.TEXT, true);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, WC, 1f);
-        titleLp.setMarginStart(Ui.dp(this, 10));
-        titleRow.addView(title, titleLp);
-        top.addView(titleRow, new LinearLayout.LayoutParams(MP, WC));
+        titleCol.addView(title, new LinearLayout.LayoutParams(MP, WC));
 
-        LinearLayout topRow = new LinearLayout(this);
-        topRow.setOrientation(LinearLayout.HORIZONTAL);
-        topRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams topRowLp = new LinearLayout.LayoutParams(MP, WC);
-        topRowLp.topMargin = Ui.dp(this, 8);
-        top.addView(topRow, topRowLp);
+        TextView subtitle = Ui.text(this, getString(R.string.subtitle), 10f, Ui.MUTED, false);
+        subtitle.setSingleLine(true);
+        subtitle.setEllipsize(TextUtils.TruncateAt.END);
+        titleCol.addView(subtitle, marginLp(MP, WC, Ui.dp(this, 1), 0, 0, 0));
 
-        TextView subtitle = Ui.text(this, getString(R.string.subtitle), 11.5f, Ui.MUTED, false);
-        LinearLayout.LayoutParams subLp = new LinearLayout.LayoutParams(0, WC, 1f);
-        subLp.setMarginEnd(Ui.dp(this, 8));
-        topRow.addView(subtitle, subLp);
-
-        ImageView settingsBtn = Ui.iconButton(this, R.drawable.ic_settings, Ui.MUTED, 40, 20);
+        ImageView settingsBtn = Ui.iconButton(this, R.drawable.ic_settings, Ui.MUTED, 36, 18);
         settingsBtn.setContentDescription(getString(R.string.settings));
         settingsBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -282,9 +279,9 @@ public class MainActivity extends Activity {
                 openSettings();
             }
         });
-        topRow.addView(settingsBtn, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
+        top.addView(settingsBtn, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
 
-        refreshBtn = Ui.iconButton(this, R.drawable.ic_refresh, Ui.ACCENT, 40, 20);
+        refreshBtn = Ui.iconButton(this, R.drawable.ic_refresh, Ui.ACCENT, 36, 18);
         refreshBtn.setContentDescription(getString(R.string.refresh));
         refreshBtn.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -292,15 +289,16 @@ public class MainActivity extends Activity {
                 if (!loading && !cleaning) reload(true);
             }
         });
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40));
-        rlp.setMarginStart(Ui.dp(this, 8));
-        topRow.addView(refreshBtn, rlp);
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36));
+        rlp.setMarginStart(Ui.dp(this, 6));
+        top.addView(refreshBtn, rlp);
         content.addView(top, new LinearLayout.LayoutParams(MP, WC));
 
-        // ----- search row -----
+        // ----- search + sort in one row -----
         LinearLayout searchRow = new LinearLayout(this);
-        searchRow.setOrientation(LinearLayout.VERTICAL);
-        searchRow.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 8));
+        searchRow.setOrientation(LinearLayout.HORIZONTAL);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        searchRow.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 6));
 
         searchBox = new EditText(this);
         searchBox.setHint(getString(R.string.search_hint));
@@ -311,7 +309,7 @@ public class MainActivity extends Activity {
         searchBox.setInputType(InputType.TYPE_CLASS_TEXT);
         searchBox.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         searchBox.setBackground(Ui.glassSoft(this, 16));
-        searchBox.setPadding(Ui.dp(this, 14), Ui.dp(this, 11), Ui.dp(this, 14), Ui.dp(this, 11));
+        searchBox.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
         Ui.tintCompound(searchBox, R.drawable.ic_search, Ui.MUTED);
         searchBox.addTextChangedListener(new TextWatcher() {
             @Override
@@ -328,27 +326,25 @@ public class MainActivity extends Activity {
                 applyFilter();
             }
         });
-        searchRow.addView(searchBox, new LinearLayout.LayoutParams(MP, WC));
+        searchRow.addView(searchBox, new LinearLayout.LayoutParams(0, WC, 1f));
 
-        LinearLayout sortRow = new LinearLayout(this);
-        sortRow.setOrientation(LinearLayout.HORIZONTAL);
-        sortRow.setGravity(Gravity.START);
-        sortBtn = Ui.button(this, getString(R.string.sort_cache), 11.5f, Ui.ACCENT, Ui.CARD2, Ui.BORDER);
-        sortBtn.setPadding(Ui.dp(this, 12), Ui.dp(this, 8), Ui.dp(this, 12), Ui.dp(this, 8));
+        sortBtn = Ui.button(this, getString(R.string.sort_cache_short), 11f, Ui.ACCENT, Ui.CARD2, Ui.BORDER);
+        sortBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 9), Ui.dp(this, 10), Ui.dp(this, 9));
         sortBtn.setBackground(Ui.pill(this, Ui.CARD2, 0x332F4466));
+        sortBtn.setSingleLine(true);
         Ui.tintCompound(sortBtn, R.drawable.ic_sort, Ui.ACCENT);
+        updateSortButton();
         sortBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 sortMode = 1 - sortMode;
-                sortBtn.setText(getString(sortMode == 1 ? R.string.sort_name : R.string.sort_cache));
+                updateSortButton();
                 applyFilter();
             }
         });
-        sortRow.addView(sortBtn, new LinearLayout.LayoutParams(WC, WC));
-        LinearLayout.LayoutParams srp = new LinearLayout.LayoutParams(MP, WC);
-        srp.topMargin = Ui.dp(this, 6);
-        searchRow.addView(sortRow, srp);
+        LinearLayout.LayoutParams srp = new LinearLayout.LayoutParams(WC, WC);
+        srp.setMarginStart(Ui.dp(this, 8));
+        searchRow.addView(sortBtn, srp);
         content.addView(searchRow, new LinearLayout.LayoutParams(MP, WC));
 
         // ----- list -----
@@ -376,10 +372,10 @@ public class MainActivity extends Activity {
         rootBanner = buildRootBanner();
         header.addView(rootBanner);
         header.addView(buildClearButton());
-        safeToggle = Ui.text(this, "", 11.5f, Ui.GREEN, true);
+        safeToggle = Ui.text(this, "", 10.5f, Ui.GREEN, true);
         safeToggle.setGravity(Gravity.CENTER);
-        safeToggle.setPadding(Ui.dp(this, 12), Ui.dp(this, 9), Ui.dp(this, 12), Ui.dp(this, 9));
-        safeToggle.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 8), 0, 0, 0));
+        safeToggle.setPadding(Ui.dp(this, 10), Ui.dp(this, 7), Ui.dp(this, 10), Ui.dp(this, 7));
+        safeToggle.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 6), 0, 0, 0));
         safeToggle.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -736,122 +732,122 @@ public class MainActivity extends Activity {
     private View buildHeroCard() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 14));
-        card.setBackground(Ui.glass(this, 24));
+        card.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
+        card.setBackground(Ui.glass(this, 22));
         card.setElevation(Ui.dp(this, 2));
-        card.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 6), 0, 0, 0));
+        card.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 4), 0, 0, 0));
 
-        card.addView(Ui.text(this, getString(R.string.hero_total), 12f, Ui.MUTED, false),
-                new LinearLayout.LayoutParams(MP, WC));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(row, new LinearLayout.LayoutParams(MP, WC));
 
         FrameLayout ringWrap = new FrameLayout(this);
         ringGauge = new RingGauge(this);
-        FrameLayout.LayoutParams rgLp = new FrameLayout.LayoutParams(Ui.dp(this, 164), Ui.dp(this, 164));
+        FrameLayout.LayoutParams rgLp = new FrameLayout.LayoutParams(Ui.dp(this, 116), Ui.dp(this, 116));
         rgLp.gravity = Gravity.CENTER;
         ringWrap.addView(ringGauge, rgLp);
 
         LinearLayout center = new LinearLayout(this);
         center.setOrientation(LinearLayout.VERTICAL);
         center.setGravity(Gravity.CENTER);
-        heroValue = Ui.display(this, "—", 28f, Ui.GOLD);
+        heroValue = Ui.display(this, "—", 19f, Ui.GOLD);
         heroValue.setGravity(Gravity.CENTER);
         heroValue.setSingleLine(true);
-        heroPct = Ui.text(this, getString(R.string.hero_center_pct, "—"), 10f, Ui.MUTED, false);
+        heroPct = Ui.text(this, getString(R.string.hero_center_pct, "—"), 8.5f, Ui.MUTED, false);
         heroPct.setGravity(Gravity.CENTER);
         heroPct.setSingleLine(true);
         center.addView(heroValue, new LinearLayout.LayoutParams(MP, WC));
-        center.addView(heroPct, marginLp(MP, WC, Ui.dp(this, 2), 0, 0, 0));
+        center.addView(heroPct, marginLp(MP, WC, Ui.dp(this, 1), 0, 0, 0));
         FrameLayout.LayoutParams cLp = new FrameLayout.LayoutParams(MP, WC);
         cLp.gravity = Gravity.CENTER;
-        cLp.setMargins(Ui.dp(this, 32), 0, Ui.dp(this, 32), 0);
+        cLp.setMargins(Ui.dp(this, 22), 0, Ui.dp(this, 22), 0);
         ringWrap.addView(center, cLp);
-        card.addView(ringWrap, new LinearLayout.LayoutParams(MP, WC));
+        row.addView(ringWrap, new LinearLayout.LayoutParams(Ui.dp(this, 116), Ui.dp(this, 116)));
 
-        heroSub = Ui.text(this, getString(R.string.hero_loading), 11f, Ui.MUTED, false);
-        heroSub.setGravity(Gravity.CENTER);
-        card.addView(heroSub, marginLp(MP, WC, Ui.dp(this, 2), 0, 0, 0));
+        LinearLayout info = new LinearLayout(this);
+        info.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, WC, 1f);
+        ilp.setMarginStart(Ui.dp(this, 12));
+        row.addView(info, ilp);
+
+        info.addView(Ui.text(this, getString(R.string.hero_total), 11f, Ui.MUTED, false),
+                new LinearLayout.LayoutParams(MP, WC));
+
+        heroSub = Ui.text(this, getString(R.string.hero_loading), 10f, Ui.MUTED, false);
+        heroSub.setMaxLines(2);
+        info.addView(heroSub, marginLp(MP, WC, Ui.dp(this, 1), 0, 0, 0));
 
         storageBar = new StorageBar(this);
-        card.addView(storageBar, marginLp(MP, Ui.dp(this, 8), Ui.dp(this, 12), 0, 0, 0));
+        info.addView(storageBar, marginLp(MP, Ui.dp(this, 7), Ui.dp(this, 8), 0, 0, 0));
 
         LinearLayout legend = new LinearLayout(this);
         legend.setOrientation(LinearLayout.VERTICAL);
-        legCache = Ui.text(this, getString(R.string.legend_cache, "—"), 10.5f, Ui.MUTED, false);
-        legUsed = Ui.text(this, getString(R.string.legend_used, "—", "—"), 10.5f, Ui.MUTED, false);
-        legFree = Ui.text(this, getString(R.string.legend_free, "—"), 10.5f, Ui.MUTED, false);
-        LinearLayout legendRow1 = new LinearLayout(this);
-        legendRow1.setOrientation(LinearLayout.HORIZONTAL);
-        legendRow1.setGravity(Gravity.CENTER_VERTICAL);
-        addLegend(legendRow1, Ui.GOLD, legCache, 0);
-        LinearLayout legendRow2 = new LinearLayout(this);
-        legendRow2.setOrientation(LinearLayout.HORIZONTAL);
-        legendRow2.setGravity(Gravity.CENTER_VERTICAL);
-        addLegend(legendRow2, Ui.ACCENT2, legUsed, 0);
-        addLegend(legendRow2, 0xFF334155, legFree, Ui.dp(this, 8));
-        legend.addView(legendRow1, new LinearLayout.LayoutParams(MP, WC));
-        LinearLayout.LayoutParams legend2Lp = new LinearLayout.LayoutParams(MP, WC);
-        legend2Lp.topMargin = Ui.dp(this, 5);
-        legend.addView(legendRow2, legend2Lp);
-        card.addView(legend, marginLp(MP, WC, Ui.dp(this, 8), 0, 0, 0));
+        legCache = Ui.text(this, getString(R.string.legend_cache, "—"), 10f, Ui.MUTED, false);
+        legUsed = Ui.text(this, getString(R.string.legend_used, "—", "—"), 10f, Ui.MUTED, false);
+        legFree = Ui.text(this, getString(R.string.legend_free, "—"), 10f, Ui.MUTED, false);
+        legCache.setSingleLine(true);
+        legUsed.setSingleLine(true);
+        legFree.setSingleLine(true);
+        addLegend(legend, Ui.GOLD, legCache);
+        addLegend(legend, Ui.ACCENT2, legUsed);
+        addLegend(legend, 0xFF334155, legFree);
+        info.addView(legend, marginLp(MP, WC, Ui.dp(this, 6), 0, 0, 0));
         return card;
     }
 
-    private void addLegend(LinearLayout parent, int color, TextView label, int marginStart) {
+    private void addLegend(LinearLayout parent, int color, TextView label) {
         LinearLayout item = new LinearLayout(this);
         item.setOrientation(LinearLayout.HORIZONTAL);
         item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setPadding(Ui.dp(this, 7), Ui.dp(this, 5), Ui.dp(this, 7), Ui.dp(this, 5));
-        item.setBackground(Ui.pill(this, 0x66121D30, 0x332F4466));
         View dot = new View(this);
         dot.setBackground(Ui.circle(color));
-        item.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 7), Ui.dp(this, 7)));
+        item.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 6), Ui.dp(this, 6)));
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(WC, WC);
         tlp.setMarginStart(Ui.dp(this, 5));
         item.addView(label, tlp);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(WC, WC);
-        ilp.setMarginStart(marginStart);
-        parent.addView(item, ilp);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MP, WC);
+        lp.topMargin = Ui.dp(this, 3);
+        parent.addView(item, lp);
     }
 
     private View buildStatsGrid() {
-        LinearLayout grid = new LinearLayout(this);
-        grid.setOrientation(LinearLayout.VERTICAL);
-        grid.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 12), 0, 0, 0));
-        LinearLayout row1 = new LinearLayout(this);
-        row1.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout row2 = new LinearLayout(this);
-        row2.setOrientation(LinearLayout.HORIZONTAL);
-        statTotal = addStatTile(row1, getString(R.string.stat_total), Ui.GOLD, true);
-        statSystem = addStatTile(row1, getString(R.string.stat_system), Ui.BLUE, false);
-        statUser = addStatTile(row2, getString(R.string.stat_user), Ui.GREEN, true);
-        statDisabled = addStatTile(row2, getString(R.string.stat_disabled), Ui.RED, false);
-        grid.addView(row1, new LinearLayout.LayoutParams(MP, WC));
-        grid.addView(row2, marginLp(MP, WC, Ui.dp(this, 8), 0, 0, 0));
-        return grid;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setBaselineAligned(false);
+        row.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 8), 0, 0, 0));
+        statTotal = addStatTile(row, getString(R.string.stat_total), Ui.GOLD, true);
+        statSystem = addStatTile(row, getString(R.string.stat_system), Ui.BLUE, false);
+        statUser = addStatTile(row, getString(R.string.stat_user), Ui.GREEN, false);
+        statDisabled = addStatTile(row, getString(R.string.stat_disabled), Ui.RED, false);
+        return row;
     }
 
     private TextView addStatTile(LinearLayout row, String label, int color, boolean first) {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setPadding(Ui.dp(this, 14), Ui.dp(this, 12), Ui.dp(this, 14), Ui.dp(this, 12));
-        tile.setBackground(Ui.glassSoft(this, 18));
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6));
+        tile.setBackground(Ui.glassSoft(this, 16));
         tile.setElevation(Ui.dp(this, 1));
         LinearLayout labelRow = new LinearLayout(this);
         labelRow.setOrientation(LinearLayout.HORIZONTAL);
         labelRow.setGravity(Gravity.CENTER_VERTICAL);
         View dot = new View(this);
         dot.setBackground(Ui.circle(color));
-        labelRow.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 6), Ui.dp(this, 6)));
+        labelRow.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 5), Ui.dp(this, 5)));
         LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(WC, WC);
-        llp.setMarginStart(Ui.dp(this, 6));
-        labelRow.addView(Ui.text(this, label, 11.5f, Ui.MUTED, false), llp);
+        llp.setMarginStart(Ui.dp(this, 5));
+        TextView labelView = Ui.text(this, label, 9.5f, Ui.MUTED, false);
+        labelView.setMaxLines(2);
+        labelView.setLineSpacing(0f, 1f);
+        labelRow.addView(labelView, llp);
         tile.addView(labelRow, new LinearLayout.LayoutParams(MP, WC));
-        TextView val = Ui.display(this, "—", 26f, color);
+        TextView val = Ui.display(this, "—", 19f, color);
         val.setSingleLine(true);
-        tile.addView(val, marginLp(WC, WC, Ui.dp(this, 4), 0, 0, 0));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, WC, 1f);
-        if (first) lp.setMarginEnd(Ui.dp(this, 4));
-        else lp.setMarginStart(Ui.dp(this, 4));
+        tile.addView(val, marginLp(WC, WC, Ui.dp(this, 2), 0, 0, 0));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f);
+        if (!first) lp.setMarginStart(Ui.dp(this, 5));
         row.addView(tile, lp);
         return val;
     }
@@ -881,15 +877,15 @@ public class MainActivity extends Activity {
     private View buildClearButton() {
         clearAllBtn = new TextView(this);
         clearAllBtn.setText(getString(R.string.clear_all));
-        clearAllBtn.setTextSize(15f);
+        clearAllBtn.setTextSize(14.5f);
         clearAllBtn.setTextColor(0xFFFFFFFF);
         clearAllBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         clearAllBtn.setGravity(Gravity.CENTER);
-        clearAllBtn.setPadding(Ui.dp(this, 16), Ui.dp(this, 15), Ui.dp(this, 16), Ui.dp(this, 15));
+        clearAllBtn.setPadding(Ui.dp(this, 16), Ui.dp(this, 13), Ui.dp(this, 16), Ui.dp(this, 13));
         clearAllBtn.setBackground(Ui.gradientRound(Ui.RED_BTN, Ui.RED_BTN_DARK, Ui.dp(this, 18)));
         clearAllBtn.setElevation(Ui.dp(this, 4));
         Ui.tintCompound(clearAllBtn, R.drawable.ic_trash, 0xFFFFFFFF);
-        clearAllBtn.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 12), 0, 0, 0));
+        clearAllBtn.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 8), 0, 0, 0));
         clearAllBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -948,12 +944,12 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Ui.dp(this, 5), Ui.dp(this, 14), 0, Ui.dp(this, 2));
+        row.setPadding(Ui.dp(this, 5), Ui.dp(this, 10), 0, Ui.dp(this, 2));
         row.setLayoutParams(new LinearLayout.LayoutParams(MP, WC));
-        sectionTitle = Ui.text(this, getString(R.string.section_apps), 15f, Ui.TEXT, true);
+        sectionTitle = Ui.text(this, getString(R.string.section_apps), 14.5f, Ui.TEXT, true);
         row.addView(sectionTitle, new LinearLayout.LayoutParams(0, WC, 1f));
-        selectAllBtn = Ui.text(this, getString(R.string.select_all), 11.5f, Ui.ACCENT, true);
-        selectAllBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 8), Ui.dp(this, 10), Ui.dp(this, 8));
+        selectAllBtn = Ui.text(this, getString(R.string.select_all), 11f, Ui.ACCENT, true);
+        selectAllBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 7), Ui.dp(this, 10), Ui.dp(this, 7));
         selectAllBtn.setBackground(Ui.pill(this, Ui.CARD2, 0x332F4466));
         Ui.tintCompound(selectAllBtn, R.drawable.ic_check, Ui.ACCENT);
         selectAllBtn.setOnClickListener(new View.OnClickListener() {
@@ -964,6 +960,60 @@ public class MainActivity extends Activity {
         });
         row.addView(selectAllBtn, new LinearLayout.LayoutParams(WC, WC));
         return row;
+    }
+
+    private void updateSortButton() {
+        if (sortBtn == null) return;
+        sortBtn.setText(getString(sortMode == 1 ? R.string.sort_name_short : R.string.sort_cache_short));
+        sortBtn.setContentDescription(getString(sortMode == 1 ? R.string.sort_name : R.string.sort_cache));
+    }
+
+    /** Alphabetical order: letter-starting names first (A-Z, then Arabic letters), then digits/symbols. */
+    private Comparator<AppInfo> nameOrder() {
+        final Collator collator = Collator.getInstance(Locale.ENGLISH);
+        collator.setStrength(Collator.PRIMARY);
+        collator.setDecomposition(Collator.CANONICAL_DECOMPOSITION);
+        return new Comparator<AppInfo>() {
+            @Override
+            public int compare(AppInfo x, AppInfo y) {
+                String a = nameKey(x.label);
+                String b = nameKey(y.label);
+                int ra = nameRank(a);
+                int rb = nameRank(b);
+                if (ra != rb) return ra < rb ? -1 : 1;
+                int c = collator.compare(a, b);
+                if (c != 0) return c;
+                c = x.label.compareToIgnoreCase(y.label);
+                if (c != 0) return c;
+                return x.pkg.compareToIgnoreCase(y.pkg);
+            }
+        };
+    }
+
+    private static String nameKey(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); ) {
+            int cp = s.codePointAt(i);
+            i += Character.charCount(cp);
+            if (Character.isWhitespace(cp) || cp == 0x0640 || cp == 0x200B || cp == 0x200C || cp == 0x200D
+                    || cp == 0x200E || cp == 0x200F || cp == 0xFEFF
+                    || (cp >= 0x202A && cp <= 0x202E) || (cp >= 0x2066 && cp <= 0x2069)) {
+                continue;
+            }
+            int type = Character.getType(cp);
+            if (type == Character.NON_SPACING_MARK || type == Character.ENCLOSING_MARK
+                    || type == Character.COMBINING_SPACING_MARK) {
+                continue;
+            }
+            sb.appendCodePoint(cp);
+        }
+        return sb.toString();
+    }
+
+    private static int nameRank(String key) {
+        if (key.isEmpty()) return 2;
+        return Character.isLetter(key.codePointAt(0)) ? 0 : 1;
     }
 
     // =====================================================================
@@ -1105,19 +1155,15 @@ public class MainActivity extends Activity {
                 f.add(a);
             }
         }
+        Comparator<AppInfo> byName = nameOrder();
         if (sortMode == 1) {
-            Collections.sort(f, new Comparator<AppInfo>() {
-                @Override
-                public int compare(AppInfo x, AppInfo y) {
-                    return x.label.compareToIgnoreCase(y.label);
-                }
-            });
+            Collections.sort(f, byName);
         } else {
             Collections.sort(f, new Comparator<AppInfo>() {
                 @Override
                 public int compare(AppInfo x, AppInfo y) {
                     int c = Long.compare(y.cache, x.cache);
-                    return c != 0 ? c : x.label.compareToIgnoreCase(y.label);
+                    return c != 0 ? c : byName.compare(x, y);
                 }
             });
         }

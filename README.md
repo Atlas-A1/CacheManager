@@ -19,14 +19,14 @@ A lightweight Android app to inspect per-app cache sizes and clear them in one b
 تطبيق **مدير ذاكرة التخزين المؤقت** مكتوب بلغة Java بدون AndroidX أو Kotlin، ويُبنى بسكربت مباشر (`aapt2` + `javac` + `d8` + `apksigner`) دون Gradle، لواجهة عربية وإنجليزية كاملة.
 
 اسم الحزمة: `com.app.cachemanager`  
-الإصدار الحالي: `1.4` (versionCode 5)  
+الإصدار الحالي: `1.5` (versionCode 6)  
 يتطلب: أندرويد 8.0 (API 26) أو أحدث + صلاحية روت عبر **KernelSU** (لا يوجد وضع بدون روت).
 
 ### المميزات
 
-- **بطاقة رئيسية بحلقة قياس دائرية متحركة** تعرض إجمالي ذاكرة التخزين المؤقت ونسبتها، مع شريط تخزين (ذاكرة التخزين المؤقت / مستخدم / متاح).
+- **لوحة معلومات مدمجة في مجال رؤية واحد**: الشريط العلوي والبحث والترتيب في سطر واحد، وبطاقة ذاكرة أفقية بحلقة قياس دائرية متحركة تعرض الإجمالي والنسبة مع شريط التخزين (ذاكرة التخزين المؤقت / مستخدم / متاح)، ثم زر الحذف والوضع الآمن وعدّادات التطبيقات في صف واحد، بحيث تظهر المعلومات الأساسية وبداية قائمة التطبيقات دون تمرير.
 - **عدّادات فورية**: كل التطبيقات، تطبيقات النظام، تطبيقات المستخدم، التطبيقات المعطّلة.
-- **قائمة ببطاقات زجاجية لكل تطبيق** مع الأيقونة، اسم الحزمة، حجم ذاكرة التخزين المؤقت، النسبة، شريط نسبة سفلي، بحث فوري وترتيب حسب ذاكرة التخزين المؤقت أو الاسم.
+- **قائمة ببطاقات زجاجية لكل تطبيق** مع الأيقونة، اسم الحزمة، حجم ذاكرة التخزين المؤقت، النسبة، شريط نسبة سفلي، بحث فوري وترتيب حسب ذاكرة التخزين المؤقت أو الاسم (ترتيب أبجدي سليم: الحروف أولًا ثم الأسماء التي تبدأ برقم أو رمز).
 - **حذف كل ذاكرة التخزين المؤقت** أو تحديد تطبيقات معيّنة (مربع اختيار / ضغط مطوّل / تحديد الكل / حذف المحدد) مع شريط عائم للسفلي يعرض عدد المحدد وحجمه.
 - **شاشة تقدّم** أثناء الحذف وتقرير نهائي بالحجم المحرّر والمدة.
 - **مراقبة حيّة**: إضافة التطبيقات الجديدة تلقائيًا بشارة «جديد» وإشعار ولافتة «تحديد الجديدة»، وإزالة المحذوفة فورًا.
@@ -111,6 +111,7 @@ chmod +x build.sh
 
 ### سجل التغييرات
 
+- **1.5**: لوحة رئيسية مدمجة تُظهر المعلومات الأساسية في مجال رؤية واحد (الشريط العلوي والبحث والترتيب في سطر واحد، بطاقة ذاكرة أفقية، عدّادات في صف واحد، وبداية قائمة التطبيقات ظاهرة دون تمرير)، وإصلاح الترتيب حسب الاسم ليكون أبجديًا سليمًا: الحروف أولًا (A‑Z ثم الحروف العربية) مع تجاهل التشكيل وعلامات الاتجاه، والأسماء التي تبدأ برقم أو رمز مثل «3 Button Navigation Bar» تأتي بعد الحروف.
 - **1.4**: تصميم «Aurora Storage» الجديد: خلفية ليلية بتوهج شفقي وشبكة دقيقة، بطاقات زجاجية، حلقة قياس دائرية متحركة، شعار جديد، أزرار أيقونات، شريط عائم للتحديد، شريط نسبة لكل تطبيق، أيقونات Vector، وتباين أفضل مع دعم كامل لـ RTL/LTR.
 - **1.3**: اعتماد المصطلح العربي «ذاكرة التخزين المؤقت» في كل الواجهة والتوثيق بدل «الكاش»، وتغيير اسم التطبيق إلى «مدير ذاكرة التخزين المؤقت»، وتكييف التخطيطات لعرض المصطلح كاملًا.
 - **1.2**: توحيد إحصائيات التخزين مع إعدادات النظام (المساحة الإجمالية الاسمية، الوحدات العشرية، ونسبة المستخدم).
@@ -131,14 +132,14 @@ MIT — راجع ملف [LICENSE](LICENSE).
 **Cache Manager** is a lightweight Android app written in plain Java (no AndroidX, no Kotlin) and built with a direct script (`aapt2` + `javac` + `d8` + `apksigner`) instead of Gradle. It provides a complete Arabic/English interface and clears app caches using root (KernelSU).
 
 Package name: `com.app.cachemanager`  
-Current version: `1.4` (versionCode 5)  
+Current version: `1.5` (versionCode 6)  
 Requires: Android 8.0 (API 26)+ and root access via **KernelSU** (no rootless mode).
 
 ### Features
 
-- **Hero card with an animated ring gauge** showing total cache size and percentage, plus a storage bar (cache / used / available).
+- **Compact one-viewport dashboard**: header, search and sort share a single row; a horizontal cache card pairs the animated ring gauge with the storage bar (cache / used / available); clear, safe mode and app counters fit in one row so the essential info and the start of the app list are visible without scrolling.
 - **Live counters**: all apps, system apps, user apps, disabled apps.
-- **Glass-card app list** with icon, package name, cache size, percentage, a thin share bar, instant search, and sorting by cache or name.
+- **Glass-card app list** with icon, package name, cache size, percentage, a thin share bar, instant search, and sorting by cache or name (proper alphabetical order: letters first, then names starting with digits or symbols).
 - **Clear all cache** or select specific apps (checkbox / long-press / select all / clear selected) with a floating bottom dock showing the selected count and size.
 - **Progress screen** while clearing and a final report with freed space and elapsed time.
 - **Live monitoring**: newly installed apps are added automatically with a "New" badge, notification and "Select new" banner; removed apps disappear instantly.
@@ -223,6 +224,7 @@ chmod +x build.sh
 
 ### Changelog
 
+- **1.5**: Compact main dashboard showing the essential info in one viewport (header, search and sort in one row; horizontal cache card; single-row counters; app list visible without scrolling), and fixed name sorting to be truly alphabetical: letters first (A–Z, then Arabic letters) ignoring diacritics and direction marks, with digit/symbol-prefixed names such as "3 Button Navigation Bar" placed after letters.
 - **1.4**: New "Aurora Storage" design: midnight background with aurora glows and a fine dot grid, glass cards, an animated ring gauge, a new logo, icon buttons, a floating selection dock, a per-app share bar, vector icons, and improved contrast with full RTL/LTR support.
 - **1.3**: The Arabic UI now uses the standard term «ذاكرة التخزين المؤقت» throughout instead of «الكاش», the app name is now «مدير ذاكرة التخزين المؤقت», and the layouts adapt to fit the full term. English strings are unchanged.
 - **1.2**: Storage stats now match Android Settings (nominal total storage, decimal units, and used percentage).

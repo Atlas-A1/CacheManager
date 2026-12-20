@@ -12,6 +12,8 @@
     <string name="search_hint">Search for an app…</string>
     <string name="sort_cache">Sort: Cache</string>
     <string name="sort_name">Sort: Name</string>
+    <string name="sort_cache_short">Cache</string>
+    <string name="sort_name_short">Name</string>
     <string name="cancel">Cancel</string>
     <string name="close">Close</string>
     <string name="ok">OK</string>

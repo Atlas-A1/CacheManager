@@ -6,8 +6,8 @@ ANDROID_JAR="${ANDROID_JAR:-$ROOT/tools/android.jar}"
 BUILD="$ROOT/build"
 OUT_APK="$ROOT/CacheManager.apk"
 DIST="${DIST:-/storage/emulated/0/Download/my-projects}"
-VERSION_CODE="${VERSION_CODE:-5}"
-VERSION_NAME="${VERSION_NAME:-1.4}"
+VERSION_CODE="${VERSION_CODE:-6}"
+VERSION_NAME="${VERSION_NAME:-1.5}"
 
 if [ ! -f "$ANDROID_JAR" ]; then
   echo "ERROR: android.jar not found at $ANDROID_JAR" >&2
