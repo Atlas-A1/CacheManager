@@ -12,10 +12,12 @@ A lightweight root (KernelSU) Android app to inspect and clear per-app cache siz
 [![License](https://img.shields.io/badge/License-MIT-8FA0B8?style=flat-square)](LICENSE)
 
 [![Download APK](https://img.shields.io/badge/⬇️_تحميل_APK-1f6feb?style=for-the-badge)](https://github.com/Pinocchio714/CacheManager/releases/latest)
-[![الدليل الكامل](https://img.shields.io/badge/📖_الدليل_الكامل-2ea043?style=for-the-badge)](docs/README.md)
+[![الدليل العربي](https://img.shields.io/badge/📖_الدليل_العربي-2ea043?style=for-the-badge)](docs/README_AR.md)
+[![English Guide](https://img.shields.io/badge/📘_English_Guide-34D399?style=for-the-badge)](docs/README_EN.md)
 
-**اقرأ الدليل الكامل (عربي + English): [docs/README.md](docs/README.md)**  
-**النسخة العربية النصية: [README.txt](README.txt)**
+**📖 الدليل العربي الكامل: [docs/README_AR.md](docs/README_AR.md)**  
+**📘 Full English guide: [docs/README_EN.md](docs/README_EN.md)**  
+**📄 النسخة العربية النصية: [README.txt](README.txt)**
 
 </div>
 
@@ -35,6 +37,6 @@ A lightweight root (KernelSU) Android app to inspect and clear per-app cache siz
 2. ثبّت التطبيق وامنح صلاحية الروت من KernelSU عند أول تشغيل.
 3. يتطلب أندرويد 8.0 (API 26) أو أحدث + روت KernelSU.
 
-> **هل تريد التفاصيل الكاملة؟** المميزات، مسارات الحذف، البناء من المصدر، بنية المشروع وسجل التغييرات كلها في **[الدليل الكامل](docs/README.md)**.
+> **هل تريد التفاصيل الكاملة؟** المميزات، مسارات الحذف، البناء من المصدر، بنية المشروع وسجل التغييرات كلها في **الدليل العربي [docs/README_AR.md](docs/README_AR.md)** أو **الدليل الإنجليزي [docs/README_EN.md](docs/README_EN.md)**.
 
 **الإصدار الحالي:** `1.6` (versionCode 7) · **اسم الحزمة:** `com.app.cachemanager` · **الترخيص:** MIT
