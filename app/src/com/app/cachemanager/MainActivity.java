@@ -21,12 +21,7 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -45,11 +40,6 @@ public class MainActivity extends Activity {
 
     // ---- state ----
     private Scanner.Snapshot snap;
-    private final List<AppInfo> allApps = new ArrayList<AppInfo>();
-    private List<AppInfo> shownApps = new ArrayList<AppInfo>();
-    private final Set<String> selected = new LinkedHashSet<String>();
-    private String query = "";
-    private int sortMode = 0; // 0 = cache desc, 1 = name
     private boolean loading = false;
     private boolean pendingReload = false;
     private boolean rootGranted = true;
@@ -57,10 +47,10 @@ public class MainActivity extends Activity {
     private boolean pendingWatchEnable = false;
 
     // ---- views ----
-    private AppAdapter adapter;
     private DashboardBuilder.Views views;
 
-    // ---- settings + cleaning ----
+    // ---- list + overlays ----
+    private AppListController list;
     private SettingsPanel settings;
     private CleanController cleaner;
 
@@ -85,22 +75,20 @@ public class MainActivity extends Activity {
         }
     };
 
-    private final AppAdapter.RowListener rowListener = new AppAdapter.RowListener() {
+    private final AppListController.Host listHost = new AppListController.Host() {
         @Override
-        public void onToggle(AppInfo a, boolean checked) {
-            if (checked) selected.add(a.pkg);
-            else selected.remove(a.pkg);
-            updateBottomBar();
+        public boolean rootGranted() {
+            return rootGranted;
+        }
+
+        @Override
+        public long totalCache() {
+            return snap != null ? snap.totalCache : 0;
         }
 
         @Override
         public void onRowClick(AppInfo a) {
             showAppDialog(a);
-        }
-
-        @Override
-        public void onRowLongClick(AppInfo a) {
-            toggleSelection(a);
         }
     };
 
@@ -117,15 +105,12 @@ public class MainActivity extends Activity {
 
         @Override
         public void onSearchChanged(String q) {
-            query = q;
-            applyFilter();
+            if (list != null) list.setQuery(q);
         }
 
         @Override
         public void onSortClick() {
-            sortMode = 1 - sortMode;
-            updateSortButton();
-            applyFilter();
+            if (list != null) list.toggleSort();
         }
 
         @Override
@@ -146,7 +131,7 @@ public class MainActivity extends Activity {
 
         @Override
         public void onNewSelectClick() {
-            selectNewApps();
+            if (list != null) list.selectNewApps();
         }
 
         @Override
@@ -156,7 +141,7 @@ public class MainActivity extends Activity {
 
         @Override
         public void onSelectAllClick() {
-            toggleSelectAll();
+            if (list != null) list.toggleSelectAll();
         }
 
         @Override
@@ -166,7 +151,7 @@ public class MainActivity extends Activity {
 
         @Override
         public void onCancelSelectionClick() {
-            clearSelection();
+            if (list != null) list.clearSelection();
         }
     };
 
@@ -232,17 +217,17 @@ public class MainActivity extends Activity {
 
         @Override
         public List<AppInfo> allApps() {
-            return allApps;
+            return list.allApps();
         }
 
         @Override
         public Set<String> selected() {
-            return selected;
+            return list.selected();
         }
 
         @Override
         public String labelFor(String pkg) {
-            return MainActivity.this.labelFor(pkg);
+            return list.labelFor(pkg);
         }
 
         @Override
@@ -288,8 +273,7 @@ public class MainActivity extends Activity {
         views.root.addView(settings.view(), new FrameLayout.LayoutParams(MP, MP));
         cleaner = new CleanController(this, cleanHost);
         views.root.addView(cleaner.view(), new FrameLayout.LayoutParams(MP, MP));
-        adapter = new AppAdapter(this, selected, rowListener);
-        views.listView.setAdapter(adapter);
+        list = new AppListController(this, views, listHost);
 
         IntentFilter df = new IntentFilter(PackageTracker.ACTION_PACKAGES_CHANGED);
         registerSafe(dataReceiver, df, false);
@@ -355,7 +339,7 @@ public class MainActivity extends Activity {
             unregisterReceiver(pkgReceiver);
         } catch (Throwable ignored) {
         }
-        if (adapter != null) adapter.detach();
+        if (list != null) list.detach();
         if (main != null) main.removeCallbacksAndMessages(null);
         if (bg != null) bg.shutdownNow();
         super.onDestroy();
@@ -394,12 +378,6 @@ public class MainActivity extends Activity {
         Intent i = getIntent();
         if (i != null) i.putExtra(EXTRA_OPEN_SETTINGS, true);
         recreate();
-    }
-
-    private void updateSortButton() {
-        if (views == null || views.sortBtn == null) return;
-        views.sortBtn.setText(getString(sortMode == 1 ? R.string.sort_name_short : R.string.sort_cache_short));
-        views.sortBtn.setContentDescription(getString(sortMode == 1 ? R.string.sort_name : R.string.sort_cache));
     }
 
     // =====================================================================
@@ -477,7 +455,7 @@ public class MainActivity extends Activity {
             views.rootBanner.setVisibility(View.VISIBLE);
             views.rootBannerSub.setText(getString(R.string.root_denied_msg,
                     s.error == null ? getString(R.string.err_root_denied) : s.error));
-            if (allApps.isEmpty()) {
+            if (list.isEmpty()) {
                 views.heroValue.setText("—");
                 views.heroPct.setText(getString(R.string.hero_center_pct, "—"));
                 views.heroSub.setText(getString(R.string.hero_waiting_root));
@@ -487,26 +465,18 @@ public class MainActivity extends Activity {
                 views.statSystem.setText("—");
                 views.statUser.setText("—");
                 views.statDisabled.setText("—");
-                views.sectionTitle.setText(getString(R.string.section_apps));
-                adapter.setData(new ArrayList<AppInfo>(), 1);
-                applyEmptyFooter();
+                list.clearApps();
             }
             updateSettingsState();
-            updateBottomBar();
+            list.updateBottomBar();
             return;
         }
         rootGranted = true;
         views.rootBanner.setVisibility(View.GONE);
         snap = s;
-        allApps.clear();
-        allApps.addAll(s.apps);
-        Set<String> alive = new HashSet<String>();
-        for (AppInfo a : allApps) alive.add(a.pkg);
-        selected.retainAll(alive);
+        list.setApps(s.apps);
         updateSummary();
-        applyFilter();
         updateSettingsState();
-        updateBottomBar();
     }
 
     private void updateSummary() {
@@ -546,7 +516,7 @@ public class MainActivity extends Activity {
         StringBuilder sb = new StringBuilder();
         String sep = getString(R.string.new_list_sep);
         int shown = 0;
-        for (AppInfo a : allApps) {
+        for (AppInfo a : list.allApps()) {
             if (!a.isNew) continue;
             if (shown > 0) sb.append(sep);
             sb.append(a.label);
@@ -559,108 +529,6 @@ public class MainActivity extends Activity {
         views.newBannerSub.setText(getString(R.string.new_sub, sb.toString()));
     }
 
-    private void applyFilter() {
-        if (adapter == null) return;
-        String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
-        List<AppInfo> f = new ArrayList<AppInfo>();
-        for (AppInfo a : allApps) {
-            if (q.isEmpty() || a.label.toLowerCase(Locale.ROOT).contains(q) || a.pkg.toLowerCase(Locale.ROOT).contains(q)) {
-                f.add(a);
-            }
-        }
-        Comparator<AppInfo> byName = AppSort.byName();
-        if (sortMode == 1) {
-            Collections.sort(f, byName);
-        } else {
-            Collections.sort(f, new Comparator<AppInfo>() {
-                @Override
-                public int compare(AppInfo x, AppInfo y) {
-                    int c = Long.compare(y.cache, x.cache);
-                    return c != 0 ? c : byName.compare(x, y);
-                }
-            });
-        }
-        shownApps = f;
-        long tc = snap == null ? 1 : Math.max(1, snap.totalCache);
-        adapter.setData(f, tc);
-        if (allApps.isEmpty()) {
-            views.sectionTitle.setText(getString(R.string.section_apps));
-        } else if (q.isEmpty()) {
-            views.sectionTitle.setText(getString(R.string.section_apps_count, f.size()));
-        } else {
-            views.sectionTitle.setText(getString(R.string.section_search_count, f.size(), allApps.size()));
-        }
-        applyEmptyFooter();
-        updateSelectAllLabel();
-    }
-
-    private void applyEmptyFooter() {
-        if (views.emptyFooter == null) return;
-        if (allApps.isEmpty()) {
-            views.emptyFooter.setVisibility(View.VISIBLE);
-            views.emptyFooter.setText(rootGranted
-                    ? getString(R.string.empty_loading)
-                    : getString(R.string.empty_root));
-        } else if (shownApps.isEmpty()) {
-            views.emptyFooter.setVisibility(View.VISIBLE);
-            views.emptyFooter.setText(getString(R.string.empty_search));
-        } else {
-            views.emptyFooter.setVisibility(View.GONE);
-        }
-    }
-
-    // =====================================================================
-    //  Selection
-    // =====================================================================
-
-    private boolean isAllShownSelected() {
-        if (shownApps.isEmpty()) return false;
-        for (AppInfo a : shownApps) if (!selected.contains(a.pkg)) return false;
-        return true;
-    }
-
-    private void updateSelectAllLabel() {
-        if (views.selectAllBtn == null) return;
-        views.selectAllBtn.setText(isAllShownSelected() ? getString(R.string.deselect_all) : getString(R.string.select_all));
-    }
-
-    private void toggleSelectAll() {
-        if (shownApps.isEmpty()) return;
-        if (isAllShownSelected()) {
-            for (AppInfo a : shownApps) selected.remove(a.pkg);
-        } else {
-            for (AppInfo a : shownApps) selected.add(a.pkg);
-        }
-        adapter.notifyDataSetChanged();
-        updateBottomBar();
-    }
-
-    private void toggleSelection(AppInfo a) {
-        if (!selected.remove(a.pkg)) selected.add(a.pkg);
-        adapter.notifyDataSetChanged();
-        updateBottomBar();
-    }
-
-    private void clearSelection() {
-        selected.clear();
-        adapter.notifyDataSetChanged();
-        updateBottomBar();
-    }
-
-    private void updateBottomBar() {
-        if (views.bottomBar == null) return;
-        int n = selected.size();
-        if (n == 0) {
-            views.bottomBar.setVisibility(View.GONE);
-        } else {
-            views.bottomBar.setVisibility(View.VISIBLE);
-            long bytes = 0;
-            for (AppInfo a : allApps) if (selected.contains(a.pkg)) bytes += a.cache;
-            views.bottomAction.setText(getString(R.string.clear_selected_n, n, Fmt.bytes(bytes)));
-        }
-        updateSelectAllLabel();
-    }
-
     // =====================================================================
     //  Row dialog
     // =====================================================================
@@ -670,7 +538,7 @@ public class MainActivity extends Activity {
         final List<Integer> ids = new ArrayList<Integer>();
         labels.add(getString(R.string.dialog_clear_app, Fmt.bytes(a.cache)));
         ids.add(0);
-        labels.add(getString(selected.contains(a.pkg) ? R.string.dialog_deselect_app : R.string.dialog_select_app));
+        labels.add(getString(list.isSelected(a.pkg) ? R.string.dialog_deselect_app : R.string.dialog_select_app));
         ids.add(1);
         labels.add(getString(R.string.dialog_app_info));
         ids.add(2);
@@ -687,7 +555,7 @@ public class MainActivity extends Activity {
                         if (id == 0) {
                             if (cleaner != null) cleaner.confirmSingleClear(a);
                         }
-                        else if (id == 1) toggleSelection(a);
+                        else if (id == 1) list.toggleSelection(a);
                         else if (id == 2) openAppInfo(a);
                         else if (id == 3) {
                             Prefs.dismissNewOne(MainActivity.this, a.pkg);
@@ -696,7 +564,7 @@ public class MainActivity extends Activity {
                                 if (snap != null) snap.newCount = Math.max(0, snap.newCount - 1);
                             }
                             updateNewBanner();
-                            adapter.notifyDataSetChanged();
+                            list.notifyChanged();
                         }
                     }
                 })
@@ -712,12 +580,6 @@ public class MainActivity extends Activity {
         } catch (Throwable t) {
             Toast.makeText(this, getString(R.string.toast_app_info_failed), Toast.LENGTH_SHORT).show();
         }
-    }
-
-    private String labelFor(String pkg) {
-        if (pkg == null) return "";
-        for (AppInfo a : allApps) if (pkg.equals(a.pkg)) return a.label;
-        return pkg;
     }
 
     // =====================================================================
@@ -799,21 +661,11 @@ public class MainActivity extends Activity {
         if (settings != null) settings.syncSafe(safe);
     }
 
-    private void selectNewApps() {
-        int c = 0;
-        for (AppInfo a : allApps) {
-            if (a.isNew && selected.add(a.pkg)) c++;
-        }
-        if (adapter != null) adapter.notifyDataSetChanged();
-        updateBottomBar();
-        if (c > 0) Toast.makeText(this, getString(R.string.new_selected_toast, c), Toast.LENGTH_SHORT).show();
-    }
-
     private void dismissNewBadges() {
         Prefs.dismissNew(this);
-        for (AppInfo a : allApps) a.isNew = false;
+        for (AppInfo a : list.allApps()) a.isNew = false;
         if (snap != null) snap.newCount = 0;
         updateNewBanner();
-        adapter.notifyDataSetChanged();
+        list.notifyChanged();
     }
 }
