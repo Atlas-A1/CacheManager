@@ -6,6 +6,7 @@
 A lightweight root (KernelSU) Android app to inspect and clear per-app cache sizes in one batch, written in plain Java with no Gradle or AndroidX.
 
 [![Version](https://img.shields.io/badge/version-1.6-FBBF24?style=flat-square)](https://github.com/Pinocchio714/CacheManager/releases/latest)
+[![CI](https://github.com/Pinocchio714/CacheManager/actions/workflows/ci.yml/badge.svg)](https://github.com/Pinocchio714/CacheManager/actions/workflows/ci.yml)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-34D399?style=flat-square)](https://developer.android.com)
 [![Root](https://img.shields.io/badge/Root-KernelSU-818CF8?style=flat-square)](https://kernelsu.org)
 [![Java](https://img.shields.io/badge/Java-11-22D3EE?style=flat-square)](https://github.com/Pinocchio714/CacheManager)

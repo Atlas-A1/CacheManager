@@ -2,9 +2,16 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-OUT="${TMPDIR:-/data/data/com.termux/files/usr/tmp}/cachemanager-tests"
-rm -rf "$OUT"
-mkdir -p "$OUT"
+BASE_TMP="${TMPDIR:-}"
+if [ -z "$BASE_TMP" ] || [ ! -d "$BASE_TMP" ] || [ ! -w "$BASE_TMP" ]; then
+  if [ -d /data/data/com.termux/files/usr/tmp ] && [ -w /data/data/com.termux/files/usr/tmp ]; then
+    BASE_TMP=/data/data/com.termux/files/usr/tmp
+  else
+    BASE_TMP=/tmp
+  fi
+fi
+OUT="$(mktemp -d "$BASE_TMP/cachemanager-tests.XXXXXX")"
+trap 'rm -rf "$OUT"' EXIT
 
 javac -encoding UTF-8 -source 11 -target 11 -Xlint:-options \
   -d "$OUT" \
