@@ -62,11 +62,25 @@ final class CleanEngine {
     private CleanEngine() {
     }
 
+    private static boolean isValidPackage(String pkg) {
+        return pkg != null && !"android".equals(pkg) && PKG.matcher(pkg).matches();
+    }
+
+    private static List<String> validPackages(List<String> pkgs) {
+        List<String> out = new ArrayList<String>();
+        if (pkgs != null) {
+            for (String pkg : pkgs) {
+                if (isValidPackage(pkg)) out.add(pkg);
+            }
+        }
+        return out;
+    }
+
     static List<String> filterSafe(Context ctx, List<AppInfo> targets, boolean safeMode, int[] skippedOut) {
         List<String> out = new ArrayList<String>();
         int skipped = 0;
         for (AppInfo a : targets) {
-            if (a == null || a.pkg == null || "android".equals(a.pkg) || !PKG.matcher(a.pkg).matches()) {
+            if (a == null || !isValidPackage(a.pkg)) {
                 skipped++;
                 continue;
             }
@@ -83,33 +97,39 @@ final class CleanEngine {
     static String buildScript(List<String> pkgs) {
         StringBuilder sb = new StringBuilder();
         sb.append("_n=0\n");
-        for (String pkg : pkgs) {
-            sb.append("_n=$((_n+1)); echo \"@@P:$_n:").append(pkg).append("\"\n");
-            sb.append("for d in /data/data/").append(pkg).append("/cache /data/data/").append(pkg).append("/code_cache")
-                    .append(" /data/user_de/0/").append(pkg).append("/cache")
-                    .append(" /data/media/0/Android/data/").append(pkg).append("/cache; do ")
-                    .append("if [ -d \"$d\" ]; then find \"$d\" -mindepth 1 -delete >/dev/null; fi; done\n");
+        if (pkgs != null) {
+            for (String pkg : pkgs) {
+                if (!isValidPackage(pkg)) continue;
+                // Signal the package being cleaned first, then report completion only after deletion.
+                sb.append("_n=$((_n+1)); echo \"@@S:$_n:").append(pkg).append("\"\n");
+                sb.append("for d in /data/data/").append(pkg).append("/cache /data/data/").append(pkg).append("/code_cache")
+                        .append(" /data/user_de/0/").append(pkg).append("/cache")
+                        .append(" /data/media/0/Android/data/").append(pkg).append("/cache; do ")
+                        .append("if [ -d \"$d\" ]; then find \"$d\" -mindepth 1 -delete >/dev/null; fi; done\n");
+                sb.append("echo \"@@P:$_n:").append(pkg).append("\"\n");
+            }
         }
         sb.append("echo '@@CLEAN_END@@'\n");
         return sb.toString();
     }
 
     static void clearAsync(List<String> pkgs, final ProgressListener pl, final DoneListener done) {
-        if (pkgs == null || pkgs.isEmpty()) {
+        final List<String> targets = validPackages(pkgs);
+        if (targets.isEmpty()) {
             Outcome o = new Outcome();
             o.ok = true;
             done.onDone(o);
             return;
         }
-        final int total = pkgs.size();
-        String script = buildScript(pkgs);
+        final int total = targets.size();
+        String script = buildScript(targets);
         final long t0 = System.currentTimeMillis();
         if (pl != null) pl.onStart(total);
         final int[] count = {0};
         RootShell.get().submit(script, Math.max(120000L, total * 8000L), new RootShell.LineCallback() {
             @Override
             public void onLine(String line) {
-                if (line.startsWith("@@P:")) {
+                if (line.startsWith("@@S:") || line.startsWith("@@P:")) {
                     int i = 0;
                     String pkg = "";
                     try {
@@ -118,8 +138,10 @@ final class CleanEngine {
                         pkg = line.substring(c1 + 1).trim();
                     } catch (Throwable ignored) {
                     }
-                    count[0] = i;
-                    if (pl != null) pl.onProgress(Math.min(i, total), total, pkg);
+                    if (line.startsWith("@@P:")) {
+                        count[0] = i;
+                    }
+                    if (pl != null) pl.onProgress(Math.min(count[0], total), total, pkg);
                 }
             }
         }, new RootShell.DoneCallback() {

@@ -36,7 +36,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -725,10 +724,6 @@ public class MainActivity extends Activity {
         return p;
     }
 
-    private LinearLayout.LayoutParams dpMarginLp(int w, int h, float topDp, float startDp, float endDp) {
-        return marginLp(w, h, Ui.dp(this, topDp), Ui.dp(this, startDp), Ui.dp(this, endDp), 0);
-    }
-
     private View buildHeroCard() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -968,54 +963,6 @@ public class MainActivity extends Activity {
         sortBtn.setContentDescription(getString(sortMode == 1 ? R.string.sort_name : R.string.sort_cache));
     }
 
-    /** Alphabetical order: letter-starting names first (A-Z, then Arabic letters), then digits/symbols. */
-    private Comparator<AppInfo> nameOrder() {
-        final Collator collator = Collator.getInstance(Locale.ENGLISH);
-        collator.setStrength(Collator.PRIMARY);
-        collator.setDecomposition(Collator.CANONICAL_DECOMPOSITION);
-        return new Comparator<AppInfo>() {
-            @Override
-            public int compare(AppInfo x, AppInfo y) {
-                String a = nameKey(x.label);
-                String b = nameKey(y.label);
-                int ra = nameRank(a);
-                int rb = nameRank(b);
-                if (ra != rb) return ra < rb ? -1 : 1;
-                int c = collator.compare(a, b);
-                if (c != 0) return c;
-                c = x.label.compareToIgnoreCase(y.label);
-                if (c != 0) return c;
-                return x.pkg.compareToIgnoreCase(y.pkg);
-            }
-        };
-    }
-
-    private static String nameKey(String s) {
-        if (s == null) return "";
-        StringBuilder sb = new StringBuilder(s.length());
-        for (int i = 0; i < s.length(); ) {
-            int cp = s.codePointAt(i);
-            i += Character.charCount(cp);
-            if (Character.isWhitespace(cp) || cp == 0x0640 || cp == 0x200B || cp == 0x200C || cp == 0x200D
-                    || cp == 0x200E || cp == 0x200F || cp == 0xFEFF
-                    || (cp >= 0x202A && cp <= 0x202E) || (cp >= 0x2066 && cp <= 0x2069)) {
-                continue;
-            }
-            int type = Character.getType(cp);
-            if (type == Character.NON_SPACING_MARK || type == Character.ENCLOSING_MARK
-                    || type == Character.COMBINING_SPACING_MARK) {
-                continue;
-            }
-            sb.appendCodePoint(cp);
-        }
-        return sb.toString();
-    }
-
-    private static int nameRank(String key) {
-        if (key.isEmpty()) return 2;
-        return Character.isLetter(key.codePointAt(0)) ? 0 : 1;
-    }
-
     // =====================================================================
     //  Data loading
     // =====================================================================
@@ -1155,7 +1102,7 @@ public class MainActivity extends Activity {
                 f.add(a);
             }
         }
-        Comparator<AppInfo> byName = nameOrder();
+        Comparator<AppInfo> byName = AppSort.byName();
         if (sortMode == 1) {
             Collections.sort(f, byName);
         } else {

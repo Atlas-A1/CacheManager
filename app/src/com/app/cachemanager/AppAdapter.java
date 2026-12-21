@@ -238,6 +238,8 @@ final class AppAdapter extends BaseAdapter {
         h.check.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
+                // Update the card highlight immediately; a full adapter rebind is not needed for a checkbox tap.
+                h.card.setBackground(isChecked ? Ui.glassSelected(ctx, 18) : Ui.glass(ctx, 18));
                 listener.onToggle(a, isChecked);
             }
         });
