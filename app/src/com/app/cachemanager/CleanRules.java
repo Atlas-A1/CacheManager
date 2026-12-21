@@ -103,4 +103,45 @@ final class CleanRules {
         sb.append("echo '@@CLEAN_END@@'\n");
         return sb.toString();
     }
+
+    /** Parsed progress marker emitted by {@link #buildScript(List)}. */
+    static final class Progress {
+        final int index;
+        final String pkg;
+        final boolean completed;
+
+        Progress(int index, String pkg, boolean completed) {
+            this.index = index;
+            this.pkg = pkg;
+            this.completed = completed;
+        }
+    }
+
+    /**
+     * Parses a {@code @@S:<n>:<pkg>} (started) or {@code @@P:<n>:<pkg>} (completed) marker.
+     * Returns {@code null} for any other or malformed line.
+     */
+    static Progress parseProgress(String line) {
+        if (line == null) return null;
+        boolean completed;
+        if (line.startsWith("@@S:")) {
+            completed = false;
+        } else if (line.startsWith("@@P:")) {
+            completed = true;
+        } else {
+            return null;
+        }
+        int sep = line.indexOf(':', 4);
+        if (sep < 0) return null;
+        int index;
+        try {
+            index = Integer.parseInt(line.substring(4, sep));
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        if (index <= 0) return null;
+        String pkg = line.substring(sep + 1).trim();
+        if (!isValidPackage(pkg)) return null;
+        return new Progress(index, pkg, completed);
+    }
 }

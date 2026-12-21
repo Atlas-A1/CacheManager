@@ -36,7 +36,7 @@ aapt2 link \
 
 echo "[4/6] Compiling Java sources"
 find "$ROOT/app/src" "$BUILD/gen" -name '*.java' | sort > "$BUILD/sources.txt"
-javac -encoding UTF-8 -source 11 -target 11 -Xlint:-options \
+javac -encoding UTF-8 -source 11 -target 11 -Xlint:-options -Xlint:deprecation -Werror \
   -classpath "$ANDROID_JAR" \
   -d "$BUILD/classes" \
   @"$BUILD/sources.txt"

@@ -75,12 +75,12 @@ chmod +x build.sh
 
 ### Tests
 
-Simple plain-JVM checks need neither Android nor Gradle, and cover four suites (81 checks):
+Simple plain-JVM checks need neither Android nor Gradle, and cover four suites (104 checks):
 
 ```bash
 ./test.sh
 # AppSortTest: 9 checks passed
-# CleanRulesTest: 37 checks passed
+# CleanRulesTest: 60 checks passed
 # ScanParserTest: 23 checks passed
 # FmtTest: 12 checks passed
 ```
@@ -99,7 +99,8 @@ They also run automatically in GitHub Actions together with a build-verification
 │   │   ├── drawable/        # Icons and backgrounds
 │   │   └── mipmap-anydpi-v26/
 │   └── src/com/app/cachemanager/
-│       ├── MainActivity.java      # Main screen + settings screen
+│       ├── MainActivity.java      # Main screen + cleaning + monitoring
+│       ├── SettingsPanel.java     # Settings screen (language, monitoring, safe mode, about)
 │       ├── Loc.java               # Language switching and layout direction
 │       ├── Prefs.java             # Preferences (language, safe mode, monitoring…)
 │       ├── Scanner.java           # App list and cache sizes

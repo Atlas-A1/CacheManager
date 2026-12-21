@@ -75,12 +75,12 @@ chmod +x build.sh
 
 ### الاختبارات
 
-اختبارات JVM البسيطة لا تحتاج إلى أندرويد ولا Gradle، وتشمل أربع مجموعات (81 فحصًا):
+اختبارات JVM البسيطة لا تحتاج إلى أندرويد ولا Gradle، وتشمل أربع مجموعات (104 فحصًا):
 
 ```bash
 ./test.sh
 # AppSortTest: 9 checks passed
-# CleanRulesTest: 37 checks passed
+# CleanRulesTest: 60 checks passed
 # ScanParserTest: 23 checks passed
 # FmtTest: 12 checks passed
 ```
@@ -99,7 +99,8 @@ chmod +x build.sh
 │   │   ├── drawable/        # أيقونات وخلفيات
 │   │   └── mipmap-anydpi-v26/
 │   └── src/com/app/cachemanager/
-│       ├── MainActivity.java      # الواجهة الرئيسية + شاشة الإعدادات
+│       ├── MainActivity.java      # الواجهة الرئيسية + الحذف + المراقبة
+│       ├── SettingsPanel.java     # شاشة الإعدادات (اللغة، المراقبة، الوضع الآمن، حول التطبيق)
 │       ├── Loc.java               # تبديل اللغة واتجاه الواجهة
 │       ├── Prefs.java             # التفضيلات (اللغة، الوضع الآمن، المراقبة…)
 │       ├── Scanner.java           # قراءة التطبيقات وأحجام ذاكرة التخزين المؤقت

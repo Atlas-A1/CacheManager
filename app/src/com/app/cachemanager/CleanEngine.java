@@ -61,20 +61,12 @@ final class CleanEngine {
         RootShell.get().submit(script, Math.max(120000L, total * 8000L), new RootShell.LineCallback() {
             @Override
             public void onLine(String line) {
-                if (line.startsWith("@@S:") || line.startsWith("@@P:")) {
-                    int i = 0;
-                    String pkg = "";
-                    try {
-                        int c1 = line.indexOf(':', 4);
-                        i = Integer.parseInt(line.substring(4, c1));
-                        pkg = line.substring(c1 + 1).trim();
-                    } catch (Throwable ignored) {
-                    }
-                    if (line.startsWith("@@P:")) {
-                        count[0] = i;
-                    }
-                    if (pl != null) pl.onProgress(Math.min(count[0], total), total, pkg);
+                CleanRules.Progress p = CleanRules.parseProgress(line);
+                if (p == null) return;
+                if (p.completed) {
+                    count[0] = p.index;
                 }
+                if (pl != null) pl.onProgress(Math.min(count[0], total), total, p.pkg);
             }
         }, new RootShell.DoneCallback() {
             @Override

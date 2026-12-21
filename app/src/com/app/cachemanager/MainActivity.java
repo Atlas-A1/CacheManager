@@ -26,15 +26,12 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
-import android.widget.CheckBox;
-import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -74,8 +71,6 @@ public class MainActivity extends Activity {
     private boolean rootGranted = true;
     private boolean firstResume = true;
     private boolean pendingWatchEnable = false;
-    private boolean settingsOpen = false;
-    private boolean syncingSettings = false;
 
     // ---- views ----
     private AppAdapter adapter;
@@ -100,11 +95,7 @@ public class MainActivity extends Activity {
     private ProgressBar overlayProgress;
 
     // ---- settings screen ----
-    private View settingsScreen;
-    private LinearLayout langArRow, langEnRow;
-    private TextView langArCheck, langEnCheck;
-    private CheckBox settingsWatchCheck, settingsSafeCheck;
-    private TextView settingsRootValue;
+    private SettingsPanel settings;
 
     private final Runnable reloadRunnable = new Runnable() {
         @Override
@@ -143,6 +134,29 @@ public class MainActivity extends Activity {
         @Override
         public void onRowLongClick(AppInfo a) {
             toggleSelection(a);
+        }
+    };
+
+    private final SettingsPanel.Listener settingsListener = new SettingsPanel.Listener() {
+        @Override
+        public void onClose() {
+            closeSettings();
+        }
+
+        @Override
+        public void onLanguage(String code) {
+            selectLanguage(code);
+        }
+
+        @Override
+        public void onWatchToggle(boolean enable) {
+            requestWatch(enable);
+        }
+
+        @Override
+        public void onSafeToggle(boolean enabled) {
+            Prefs.setSafeMode(MainActivity.this, enabled);
+            updateSafeToggle();
         }
     };
 
@@ -244,7 +258,7 @@ public class MainActivity extends Activity {
 
     private void handleBack() {
         if (destroyed || cleaning) return;
-        if (settingsOpen) {
+        if (settings != null && settings.isOpen()) {
             closeSettings();
             return;
         }
@@ -484,254 +498,23 @@ public class MainActivity extends Activity {
         clp.setMargins(Ui.dp(this, 28), 0, Ui.dp(this, 28), 0);
         overlay.addView(card, clp);
 
-        settingsScreen = buildSettingsScreen();
-        root.addView(settingsScreen, new FrameLayout.LayoutParams(MP, MP));
+        settings = new SettingsPanel(this, settingsListener);
+        root.addView(settings.view(), new FrameLayout.LayoutParams(MP, MP));
         root.addView(overlay, new FrameLayout.LayoutParams(MP, MP));
 
         return root;
     }
 
-    // =====================================================================
-    //  Settings screen
-    // =====================================================================
-
-    private LinearLayout settingsCard() {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16), Ui.dp(this, 16));
-        card.setBackground(Ui.glass(this, 20));
-        card.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 12), 0, 0, 0));
-        return card;
-    }
-
-    private View buildSettingsScreen() {
-        FrameLayout wrap = new FrameLayout(this);
-        wrap.setBackgroundColor(Ui.BG);
-        wrap.setElevation(Ui.dp(this, 20));
-        wrap.setClickable(true);
-        wrap.setVisibility(View.GONE);
-
-        View aurora = new View(this);
-        aurora.setBackground(new AuroraDrawable(this));
-        wrap.addView(aurora, new FrameLayout.LayoutParams(MP, MP));
-
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setFitsSystemWindows(true);
-        wrap.addView(col, new FrameLayout.LayoutParams(MP, MP));
-
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(Ui.dp(this, 16), Ui.dp(this, 12), Ui.dp(this, 16), Ui.dp(this, 8));
-        ImageView back = Ui.iconButton(this, R.drawable.ic_back, Ui.TEXT, 40, 20);
-        back.setContentDescription(getString(R.string.back));
-        back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                closeSettings();
-            }
-        });
-        header.addView(back, new LinearLayout.LayoutParams(Ui.dp(this, 40), Ui.dp(this, 40)));
-        TextView title = Ui.text(this, getString(R.string.settings_title), 21f, Ui.TEXT, true);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, WC, 1f);
-        tlp.setMarginStart(Ui.dp(this, 12));
-        header.addView(title, tlp);
-        col.addView(header, new LinearLayout.LayoutParams(MP, WC));
-
-        ScrollView sv = new ScrollView(this);
-        sv.setFillViewport(true);
-        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(Ui.dp(this, 14), Ui.dp(this, 6), Ui.dp(this, 14), Ui.dp(this, 24));
-        sv.addView(body, new ScrollView.LayoutParams(MP, WC));
-        col.addView(sv, new LinearLayout.LayoutParams(MP, 0, 1f));
-
-        // ----- language card -----
-        LinearLayout langCard = settingsCard();
-        langCard.addView(Ui.text(this, getString(R.string.settings_language_section), 15f, Ui.TEXT, true));
-        langCard.addView(Ui.text(this, getString(R.string.settings_language_desc), 12f, Ui.MUTED, false),
-                marginLp(MP, WC, Ui.dp(this, 2), 0, 0, Ui.dp(this, 10)));
-        langArRow = buildLanguageRow(Loc.AR, getString(R.string.lang_arabic), getString(R.string.lang_arabic_desc), true);
-        langCard.addView(langArRow, new LinearLayout.LayoutParams(MP, WC));
-        langEnRow = buildLanguageRow(Loc.EN, getString(R.string.lang_english), getString(R.string.lang_english_desc), false);
-        langCard.addView(langEnRow, marginLp(MP, WC, Ui.dp(this, 8), 0, 0, 0));
-        body.addView(langCard);
-
-        // ----- clearing & monitoring card -----
-        LinearLayout behaviorCard = settingsCard();
-        behaviorCard.addView(Ui.text(this, getString(R.string.settings_behavior_section), 15f, Ui.TEXT, true));
-        settingsWatchCheck = new CheckBox(this);
-        settingsWatchCheck.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                if (syncingSettings) return;
-                requestWatch(isChecked);
-            }
-        });
-        LinearLayout watchRow = buildToggleRow(getString(R.string.settings_watch_title),
-                getString(R.string.settings_watch_desc), settingsWatchCheck);
-        behaviorCard.addView(watchRow, marginLp(MP, WC, Ui.dp(this, 10), 0, 0, 0));
-
-        settingsSafeCheck = new CheckBox(this);
-        settingsSafeCheck.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
-                if (syncingSettings) return;
-                Prefs.setSafeMode(MainActivity.this, isChecked);
-                updateSafeToggle();
-            }
-        });
-        LinearLayout safeRow = buildToggleRow(getString(R.string.settings_safe_title),
-                getString(R.string.settings_safe_desc, CleanEngine.SAFE_SET.size()), settingsSafeCheck);
-        behaviorCard.addView(safeRow, marginLp(MP, WC, Ui.dp(this, 8), 0, 0, 0));
-        body.addView(behaviorCard);
-
-        // ----- about card -----
-        LinearLayout aboutCard = settingsCard();
-        aboutCard.addView(Ui.text(this, getString(R.string.settings_about_section), 15f, Ui.TEXT, true));
-        String version = "";
-        try {
-            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-        } catch (Throwable ignored) {
-        }
-        if (version == null) version = "";
-        aboutCard.addView(buildInfoRow(getString(R.string.settings_version), version, Ui.TEXT),
-                marginLp(MP, WC, Ui.dp(this, 6), 0, 0, 0));
-        aboutCard.addView(buildInfoRow(getString(R.string.settings_package), getPackageName(), Ui.TEXT));
-        LinearLayout rootRow = buildInfoRow(getString(R.string.settings_root_status), "", Ui.GREEN);
-        settingsRootValue = (TextView) rootRow.getChildAt(1);
-        aboutCard.addView(rootRow);
-        aboutCard.addView(Ui.text(this, getString(R.string.settings_about_desc), 12f, Ui.MUTED, false),
-                marginLp(MP, WC, Ui.dp(this, 10), 0, 0, 0));
-        body.addView(aboutCard);
-
-        wrap.setTag(sv);
-        return wrap;
-    }
-
-    private LinearLayout buildLanguageRow(final String code, String name, String desc, boolean arabicRow) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Ui.dp(this, 12), Ui.dp(this, 11), Ui.dp(this, 12), Ui.dp(this, 11));
-        row.setBackground(Ui.glassSoft(this, 14));
-
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        int align = Loc.isEnglish(this) ? Gravity.LEFT : Gravity.RIGHT;
-        TextView langName = Ui.text(this, name, 15f, Ui.TEXT, true);
-        langName.setGravity(align);
-        TextView langDesc = Ui.text(this, desc, 12f, Ui.MUTED, false);
-        langDesc.setGravity(align);
-        col.addView(langName);
-        col.addView(langDesc, marginLp(WC, WC, Ui.dp(this, 2), 0, 0, 0));
-        row.addView(col, new LinearLayout.LayoutParams(0, WC, 1f));
-
-        TextView check = Ui.text(this, "○", 19f, Ui.MUTED, true);
-        if (arabicRow) langArCheck = check;
-        else langEnCheck = check;
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(WC, WC);
-        clp.setMarginStart(Ui.dp(this, 10));
-        row.addView(check, clp);
-
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                selectLanguage(code);
-            }
-        });
-        return row;
-    }
-
-    private LinearLayout buildToggleRow(String title, String desc, final CheckBox check) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
-        row.setBackground(Ui.glassSoft(this, 14));
-
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(Ui.text(this, title, 14f, Ui.TEXT, true));
-        col.addView(Ui.text(this, desc, 12f, Ui.MUTED, false), marginLp(WC, WC, Ui.dp(this, 2), 0, 0, 0));
-        row.addView(col, new LinearLayout.LayoutParams(0, WC, 1f));
-
-        check.setButtonTintList(ColorStateList.valueOf(Ui.ACCENT));
-        check.setClickable(false);
-        check.setFocusable(false);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(WC, WC);
-        clp.setMarginStart(Ui.dp(this, 10));
-        row.addView(check, clp);
-
-        row.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                check.setChecked(!check.isChecked());
-            }
-        });
-        return row;
-    }
-
-    private LinearLayout buildInfoRow(String label, String value, int valueColor) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, Ui.dp(this, 7), 0, Ui.dp(this, 7));
-        row.addView(Ui.text(this, label, 13f, Ui.MUTED, false), new LinearLayout.LayoutParams(0, WC, 1f));
-        TextView v = Ui.text(this, value, 12f, valueColor, true);
-        v.setGravity(Gravity.END);
-        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(WC, WC);
-        vlp.setMarginStart(Ui.dp(this, 10));
-        row.addView(v, vlp);
-        return row;
-    }
-
     private void openSettings() {
-        if (settingsScreen == null) return;
-        updateSettingsState();
-        Object tag = settingsScreen.getTag();
-        if (tag instanceof ScrollView) ((ScrollView) tag).scrollTo(0, 0);
-        settingsOpen = true;
-        settingsScreen.setVisibility(View.VISIBLE);
+        if (settings != null) settings.open(rootGranted);
     }
 
     private void closeSettings() {
-        settingsOpen = false;
-        if (settingsScreen != null) settingsScreen.setVisibility(View.GONE);
+        if (settings != null) settings.close();
     }
 
     private void updateSettingsState() {
-        boolean ar = !Loc.isEnglish(this);
-        styleLanguageRow(langArRow, langArCheck, ar);
-        styleLanguageRow(langEnRow, langEnCheck, !ar);
-        syncCheck(settingsSafeCheck, Prefs.isSafeMode(this));
-        syncCheck(settingsWatchCheck, Prefs.isWatchEnabled(this));
-        if (settingsRootValue != null) {
-            settingsRootValue.setText(rootGranted ? getString(R.string.settings_root_ok) : getString(R.string.settings_root_no));
-            settingsRootValue.setTextColor(rootGranted ? Ui.GREEN : Ui.RED);
-        }
-    }
-
-    private void syncCheck(CheckBox cb, boolean checked) {
-        if (cb == null || cb.isChecked() == checked) return;
-        syncingSettings = true;
-        cb.setChecked(checked);
-        syncingSettings = false;
-    }
-
-    private void styleLanguageRow(LinearLayout row, TextView check, boolean selected) {
-        if (row == null || check == null) return;
-        if (selected) {
-            row.setBackground(Ui.glassSelected(this, 14));
-            check.setText("●");
-            check.setTextColor(Ui.ACCENT);
-        } else {
-            row.setBackground(Ui.glassSoft(this, 14));
-            check.setText("○");
-            check.setTextColor(Ui.MUTED);
-        }
+        if (settings != null) settings.updateState(rootGranted);
     }
 
     private void selectLanguage(String code) {
@@ -1508,7 +1291,7 @@ public class MainActivity extends Activity {
     // =====================================================================
 
     private void syncWatchState() {
-        syncCheck(settingsWatchCheck, Prefs.isWatchEnabled(this));
+        if (settings != null) settings.syncWatch(Prefs.isWatchEnabled(this));
     }
 
     /** Called when the user toggles the monitoring checkbox in settings. */
@@ -1521,7 +1304,7 @@ public class MainActivity extends Activity {
         if (enable && Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             pendingWatchEnable = true;
-            syncCheck(settingsWatchCheck, false);
+            if (settings != null) settings.syncWatch(false);
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
             return;
         }
@@ -1579,7 +1362,7 @@ public class MainActivity extends Activity {
             safeToggle.setBackground(Ui.glassGold(this, 14));
             Ui.tintCompound(safeToggle, R.drawable.ic_shield, Ui.GOLD);
         }
-        syncCheck(settingsSafeCheck, safe);
+        if (settings != null) settings.syncSafe(safe);
     }
 
     private void dismissNewBadges() {

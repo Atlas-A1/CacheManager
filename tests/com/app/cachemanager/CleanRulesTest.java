@@ -13,6 +13,7 @@ public final class CleanRulesTest {
         validatesPackageNames();
         filtersUnsafeAndSafeModePackages();
         buildsSafeOrderedScript();
+        parsesProgressMarkers();
         safeSetIsCompleteAndImmutable();
         System.out.println("CleanRulesTest: " + checks + " checks passed");
     }
@@ -85,6 +86,30 @@ public final class CleanRulesTest {
         String empty = CleanRules.buildScript(Collections.<String>emptyList());
         check("empty list has no package markers", count(empty, "@@S:") == 0 && count(empty, "@@P:") == 0);
         check("empty list still has clean marker", empty.endsWith("echo '@@CLEAN_END@@'\n"));
+    }
+
+    private static void parsesProgressMarkers() {
+        CleanRules.Progress start = CleanRules.parseProgress("@@S:1:com.example.a");
+        check("start marker parsed", start != null);
+        check("start index", start.index == 1);
+        check("start package", "com.example.a".equals(start.pkg));
+        check("start is not completion", !start.completed);
+
+        CleanRules.Progress done = CleanRules.parseProgress("@@P:3:com.example.b");
+        check("done marker parsed", done != null);
+        check("done index", done.index == 3);
+        check("done package", "com.example.b".equals(done.pkg));
+        check("done is completion", done.completed);
+
+        CleanRules.Progress padded = CleanRules.parseProgress("@@S:2:  com.example.c  ");
+        check("package trimmed", padded != null && "com.example.c".equals(padded.pkg));
+
+        String[] ignored = {null, "", "noise", "@@CLEAN_END@@", "@@S:", "@@S:abc:com.a",
+                "@@S:0:com.a", "@@P:-1:com.a", "@@S:1", "@@P:1:", "@@S:1:bad pkg",
+                "@@S:1:android", "@@P:2:com.a;rm", "@@X:1:com.a"};
+        for (String line : ignored) {
+            check("ignored progress line: " + line, CleanRules.parseProgress(line) == null);
+        }
     }
 
     private static void safeSetIsCompleteAndImmutable() {
