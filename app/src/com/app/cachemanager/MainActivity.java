@@ -7,7 +7,6 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.content.res.ColorStateList;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
@@ -31,7 +30,6 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -67,7 +65,6 @@ public class MainActivity extends Activity {
     private int sortMode = 0; // 0 = cache desc, 1 = name
     private boolean loading = false;
     private boolean pendingReload = false;
-    private boolean cleaning = false;
     private boolean rootGranted = true;
     private boolean firstResume = true;
     private boolean pendingWatchEnable = false;
@@ -90,12 +87,10 @@ public class MainActivity extends Activity {
     private TextView sectionTitle, selectAllBtn, emptyFooter;
     private LinearLayout bottomBar;
     private TextView bottomAction, bottomCancel;
-    private FrameLayout overlay;
-    private TextView overlayTitle, overlayDetail, overlayNote;
-    private ProgressBar overlayProgress;
 
-    // ---- settings screen ----
+    // ---- settings + cleaning ----
     private SettingsPanel settings;
+    private CleanController cleaner;
 
     private final Runnable reloadRunnable = new Runnable() {
         @Override
@@ -157,6 +152,73 @@ public class MainActivity extends Activity {
         public void onSafeToggle(boolean enabled) {
             Prefs.setSafeMode(MainActivity.this, enabled);
             updateSafeToggle();
+        }
+    };
+
+    private final CleanController.Host cleanHost = new CleanController.Host() {
+        @Override
+        public void postUi(Runnable r) {
+            MainActivity.this.postUi(r);
+        }
+
+        @Override
+        public void postUiDelayed(final Runnable r, long delayMs) {
+            if (main == null || destroyed) return;
+            main.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (isAlive()) r.run();
+                }
+            }, delayMs);
+        }
+
+        @Override
+        public void executeBg(Runnable r) {
+            MainActivity.this.executeBg(r);
+        }
+
+        @Override
+        public boolean isAlive() {
+            return MainActivity.this.isAlive();
+        }
+
+        @Override
+        public boolean hasSnapshot() {
+            return snap != null;
+        }
+
+        @Override
+        public long currentTotalCache() {
+            return snap != null ? snap.totalCache : 0;
+        }
+
+        @Override
+        public List<AppInfo> allApps() {
+            return allApps;
+        }
+
+        @Override
+        public Set<String> selected() {
+            return selected;
+        }
+
+        @Override
+        public String labelFor(String pkg) {
+            return MainActivity.this.labelFor(pkg);
+        }
+
+        @Override
+        public void onCleanApplied(Scanner.Snapshot after) {
+            applySnapshot(after);
+        }
+
+        @Override
+        public void onCleanRootLost(Scanner.Snapshot after) {
+            rootGranted = false;
+            rootBanner.setVisibility(View.VISIBLE);
+            rootBannerSub.setText(getString(R.string.root_denied_msg,
+                    after.error == null ? getString(R.string.err_root_denied) : after.error));
+            updateSettingsState();
         }
     };
 
@@ -230,7 +292,7 @@ public class MainActivity extends Activity {
             firstResume = false;
             return;
         }
-        if (!loading && !cleaning) scheduleReload(250);
+        if (!loading && !isCleaning()) scheduleReload(250);
     }
 
     @Override
@@ -257,7 +319,7 @@ public class MainActivity extends Activity {
     }
 
     private void handleBack() {
-        if (destroyed || cleaning) return;
+        if (destroyed || isCleaning()) return;
         if (settings != null && settings.isOpen()) {
             closeSettings();
             return;
@@ -326,7 +388,7 @@ public class MainActivity extends Activity {
         refreshBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (!loading && !cleaning) reload(true);
+                if (!loading && !isCleaning()) reload(true);
             }
         });
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36));
@@ -448,7 +510,7 @@ public class MainActivity extends Activity {
         bottomAction.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                confirmClearSelected();
+                if (cleaner != null) cleaner.confirmClearSelected();
             }
         });
         bottomBar.addView(bottomAction, new LinearLayout.LayoutParams(0, WC, 1f));
@@ -468,39 +530,11 @@ public class MainActivity extends Activity {
         bblp.setMargins(Ui.dp(this, 14), 0, Ui.dp(this, 14), Ui.dp(this, 10));
         content.addView(bottomBar, bblp);
 
-        // ----- progress overlay -----
-        overlay = new FrameLayout(this);
-        overlay.setBackgroundColor(0xE605080F);
-        overlay.setElevation(Ui.dp(this, 40));
-        overlay.setClickable(true);
-        overlay.setVisibility(View.GONE);
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22), Ui.dp(this, 22));
-        card.setBackground(Ui.glass(this, 24));
-        card.setElevation(Ui.dp(this, 10));
-        overlayTitle = Ui.text(this, getString(R.string.clean_title), 18.5f, Ui.TEXT, true);
-        card.addView(overlayTitle);
-        overlayDetail = Ui.text(this, "", 13f, Ui.ACCENT, true);
-        overlayDetail.setSingleLine(true);
-        overlayDetail.setPadding(0, 0, 0, 0);
-        card.addView(overlayDetail, marginLp(MP, WC, 8, 0, 0, 0));
-        overlayProgress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-        overlayProgress.setMax(1000);
-        overlayProgress.setMinimumHeight(Ui.dp(this, 6));
-        overlayProgress.setProgressTintList(ColorStateList.valueOf(Ui.ACCENT));
-        overlayProgress.setProgressBackgroundTintList(ColorStateList.valueOf(Ui.CARD3));
-        card.addView(overlayProgress, marginLp(MP, Ui.dp(this, 6), Ui.dp(this, 16), 0, 0, 0));
-        overlayNote = Ui.text(this, getString(R.string.clean_note), 11f, Ui.MUTED, false);
-        card.addView(overlayNote, marginLp(MP, WC, 6, 0, 0, 0));
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(MP, WC);
-        clp.gravity = Gravity.CENTER;
-        clp.setMargins(Ui.dp(this, 28), 0, Ui.dp(this, 28), 0);
-        overlay.addView(card, clp);
-
+        // ----- progress overlay + settings, layered above the main content -----
         settings = new SettingsPanel(this, settingsListener);
         root.addView(settings.view(), new FrameLayout.LayoutParams(MP, MP));
-        root.addView(overlay, new FrameLayout.LayoutParams(MP, MP));
+        cleaner = new CleanController(this, cleanHost);
+        root.addView(cleaner.view(), new FrameLayout.LayoutParams(MP, MP));
 
         return root;
     }
@@ -671,7 +705,7 @@ public class MainActivity extends Activity {
         btn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                if (!loading && !cleaning) reload(true);
+                if (!loading && !isCleaning()) reload(true);
             }
         });
         b.addView(btn, marginLp(MP, WC, Ui.dp(this, 10), 0, 0, 0));
@@ -694,7 +728,7 @@ public class MainActivity extends Activity {
         clearAllBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                confirmClearAll();
+                if (cleaner != null) cleaner.confirmClearAll();
             }
         });
         return clearAllBtn;
@@ -781,6 +815,10 @@ public class MainActivity extends Activity {
         return !destroyed && !isFinishing() && !isDestroyed();
     }
 
+    private boolean isCleaning() {
+        return cleaner != null && cleaner.isCleaning();
+    }
+
     /** Posts UI work to the main thread, dropping it if the activity is already gone. */
     private void postUi(final Runnable r) {
         if (main == null || destroyed) return;
@@ -808,7 +846,7 @@ public class MainActivity extends Activity {
     }
 
     private void reload(final boolean userInitiated) {
-        if (destroyed || cleaning) return;
+        if (destroyed || isCleaning()) return;
         if (loading) {
             pendingReload = true;
             return;
@@ -1051,7 +1089,9 @@ public class MainActivity extends Activity {
                     @Override
                     public void onClick(android.content.DialogInterface dialog, int which) {
                         int id = ids.get(which);
-                        if (id == 0) confirmSingleClear(a);
+                        if (id == 0) {
+                            if (cleaner != null) cleaner.confirmSingleClear(a);
+                        }
                         else if (id == 1) toggleSelection(a);
                         else if (id == 2) openAppInfo(a);
                         else if (id == 3) {
@@ -1079,211 +1119,10 @@ public class MainActivity extends Activity {
         }
     }
 
-    // =====================================================================
-    //  Clearing
-    // =====================================================================
-
-    private long sumCacheFor(List<AppInfo> targets, List<String> pkgs) {
-        Set<String> set = new HashSet<String>(pkgs);
-        long bytes = 0;
-        for (AppInfo a : targets) {
-            if (set.contains(a.pkg)) bytes += a.cache;
-        }
-        return bytes;
-    }
-
-    private void styleDialog(AlertDialog dlg) {
-        try {
-            dlg.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(Ui.RED);
-            dlg.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(Ui.MUTED);
-            dlg.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(Ui.GOLD);
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private void confirmClearAll() {
-        if (cleaning || snap == null || allApps.isEmpty()) return;
-        boolean safe = Prefs.isSafeMode(this);
-        List<AppInfo> targets = new ArrayList<AppInfo>(allApps);
-        int[] skipped = {0};
-        final List<String> pkgs = CleanEngine.filterSafe(this, targets, safe, skipped);
-        final long bytes = sumCacheFor(targets, pkgs);
-        if (pkgs.isEmpty() || bytes <= 0) {
-            Toast.makeText(this, getString(R.string.toast_no_cache), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        String safeLine = safe
-                ? getString(R.string.confirm_safe_skipped, skipped[0])
-                : getString(R.string.confirm_safe_off);
-        String msg = getString(R.string.confirm_all_msg, pkgs.size(), Fmt.bytes(bytes), safeLine);
-        AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.confirm_all_title))
-                .setMessage(msg)
-                .setNegativeButton(getString(R.string.cancel), null)
-                .setPositiveButton(getString(R.string.confirm_positive), new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
-                        startClean(pkgs, bytes, getString(R.string.scope_all));
-                    }
-                })
-                .show();
-        styleDialog(dlg);
-    }
-
-    private void confirmClearSelected() {
-        if (cleaning || selected.isEmpty()) return;
-        List<AppInfo> targets = new ArrayList<AppInfo>();
-        for (AppInfo a : allApps) if (selected.contains(a.pkg)) targets.add(a);
-        boolean safe = Prefs.isSafeMode(this);
-        int[] skipped = {0};
-        final List<String> pkgs = CleanEngine.filterSafe(this, targets, safe, skipped);
-        final long bytes = sumCacheFor(targets, pkgs);
-        if (pkgs.isEmpty()) {
-            Toast.makeText(this, getString(R.string.toast_nothing_selected_clearable), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        String safeLine = (safe && skipped[0] > 0)
-                ? getString(R.string.confirm_selected_safe_skipped, skipped[0])
-                : "";
-        String msg = getString(R.string.confirm_selected_msg, pkgs.size(), Fmt.bytes(bytes), safeLine);
-        AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.confirm_selected_title))
-                .setMessage(msg)
-                .setNegativeButton(getString(R.string.cancel), null)
-                .setPositiveButton(getString(R.string.confirm_positive), new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
-                        startClean(pkgs, bytes, getString(R.string.scope_selected));
-                    }
-                })
-                .show();
-        styleDialog(dlg);
-    }
-
-    private void confirmSingleClear(final AppInfo a) {
-        if (cleaning) return;
-        final List<String> pkgs = new ArrayList<String>();
-        if (a.pkg != null && a.pkg.matches("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$")) pkgs.add(a.pkg);
-        if (pkgs.isEmpty()) return;
-        AlertDialog dlg = new AlertDialog.Builder(this)
-                .setTitle(getString(R.string.confirm_single_title, a.label))
-                .setMessage(getString(R.string.confirm_single_msg, Fmt.bytes(a.cache)))
-                .setNegativeButton(getString(R.string.cancel), null)
-                .setPositiveButton(getString(R.string.confirm_positive), new android.content.DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(android.content.DialogInterface dialog, int which) {
-                        startClean(pkgs, a.cache, getString(R.string.scope_single));
-                    }
-                })
-                .show();
-        styleDialog(dlg);
-    }
-
     private String labelFor(String pkg) {
         if (pkg == null) return "";
         for (AppInfo a : allApps) if (pkg.equals(a.pkg)) return a.label;
         return pkg;
-    }
-
-    private void startClean(final List<String> pkgs, final long expectedBytes, final String scopeLabel) {
-        if (cleaning) return;
-        cleaning = true;
-        final long beforeTotal = snap != null ? snap.totalCache : 0;
-        overlayTitle.setText(getString(R.string.clean_title));
-        overlayDetail.setText(Fmt.ltr("0 / " + pkgs.size()));
-        overlayProgress.setProgress(0);
-        overlayNote.setText(getString(R.string.clean_note));
-        overlay.setVisibility(View.VISIBLE);
-        CleanEngine.clearAsync(pkgs, new CleanEngine.ProgressListener() {
-            @Override
-            public void onStart(final int total) {
-                postUi(new Runnable() {
-                    @Override
-                    public void run() {
-                        overlayDetail.setText(Fmt.ltr("0 / " + total));
-                    }
-                });
-            }
-
-            @Override
-            public void onProgress(final int done, final int total, final String pkg) {
-                postUi(new Runnable() {
-                    @Override
-                    public void run() {
-                        overlayProgress.setProgress(total > 0 ? (int) (done * 1000L / total) : 0);
-                        String lbl = labelFor(pkg);
-                        overlayDetail.setText(Fmt.ltr(done + " / " + total) + (lbl.isEmpty() ? "" : " • " + lbl));
-                    }
-                });
-            }
-        }, new CleanEngine.DoneListener() {
-            @Override
-            public void onDone(final CleanEngine.Outcome o) {
-                postUi(new Runnable() {
-                    @Override
-                    public void run() {
-                        overlayTitle.setText(getString(R.string.clean_refreshing_title));
-                        overlayDetail.setText(getString(R.string.clean_refreshing_detail));
-                        overlayProgress.setProgress(1000);
-                        overlayNote.setText(getString(R.string.clean_moments));
-                        main.postDelayed(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (!isAlive()) return;
-                                executeBg(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        final Scanner.Snapshot after = Scanner.scan(getApplicationContext());
-                                        postUi(new Runnable() {
-                                            @Override
-                                            public void run() {
-                                                cleaning = false;
-                                                overlay.setVisibility(View.GONE);
-                                                finishClean(o, after, beforeTotal, expectedBytes, pkgs.size(), scopeLabel);
-                                            }
-                                        });
-                                    }
-                                });
-                            }
-                        }, 900);
-                    }
-                });
-            }
-        });
-    }
-
-    private void finishClean(CleanEngine.Outcome o, Scanner.Snapshot after, long beforeTotal, long expectedBytes, int count, String scopeLabel) {
-        if (after.rootOk) {
-            applySnapshot(after);
-        } else {
-            rootGranted = false;
-            rootBanner.setVisibility(View.VISIBLE);
-            rootBannerSub.setText(getString(R.string.root_denied_msg,
-                    after.error == null ? getString(R.string.err_root_denied) : after.error));
-            updateSettingsState();
-        }
-        long freed = expectedBytes;
-        if (after.rootOk) {
-            long diff = beforeTotal - after.totalCache;
-            if (diff > 0) freed = diff;
-        }
-        StringBuilder m = new StringBuilder();
-        if (o.ok || o.completed > 0) {
-            m.append(getString(R.string.done_msg, o.completed, o.total, scopeLabel, Fmt.bytes(freed),
-                    String.format(Locale.US, "%.1f", o.elapsedMs / 1000.0)));
-            if (!o.ok) {
-                String warn = o.errorRes != 0 ? getString(o.errorRes) : getString(R.string.incomplete_error);
-                m.append(getString(R.string.done_warn_suffix, warn));
-            }
-        } else {
-            String err = o.errorRes != 0 ? getString(o.errorRes) : getString(R.string.unknown_error);
-            m.append(getString(R.string.done_failed_msg, err));
-        }
-        new AlertDialog.Builder(this)
-                .setTitle(getString(o.ok ? R.string.done_title_ok : R.string.done_title_warn))
-                .setMessage(m.toString())
-                .setPositiveButton(getString(R.string.ok), null)
-                .show();
     }
 
     // =====================================================================

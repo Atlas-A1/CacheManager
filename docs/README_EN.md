@@ -106,6 +106,7 @@ They also run automatically in GitHub Actions together with a build-verification
 │       ├── Scanner.java           # App list and cache sizes
 │       ├── ScanParser.java        # Root output parsers (pure Java)
 │       ├── CleanEngine.java       # Deletion runner (Android binding)
+│       ├── CleanController.java   # Confirmation dialogs, progress overlay and final report
 │       ├── CleanRules.java        # Package validation, safe mode and script builder (pure Java)
 │       ├── RootShell.java         # Root command execution
 │       ├── PackageTracker.java    # New/removed app tracking

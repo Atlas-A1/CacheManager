@@ -106,6 +106,7 @@ chmod +x build.sh
 │       ├── Scanner.java           # قراءة التطبيقات وأحجام ذاكرة التخزين المؤقت
 │       ├── ScanParser.java        # محللات مخرجات الروت (Java خالص)
 │       ├── CleanEngine.java       # تنفيذ الحذف (طبقة ربط أندرويد)
+│       ├── CleanController.java   # حوارات التأكيد وشاشة التقدم وتقرير النتيجة
 │       ├── CleanRules.java        # التحقق من الحزم والوضع الآمن وبناء السكربت (Java خالص)
 │       ├── RootShell.java         # تنفيذ أوامر الروت
 │       ├── PackageTracker.java    # متابعة التطبيقات الجديدة/المحذوفة
