@@ -99,7 +99,8 @@ They also run automatically in GitHub Actions together with a build-verification
 │   │   ├── drawable/        # Icons and backgrounds
 │   │   └── mipmap-anydpi-v26/
 │   └── src/com/app/cachemanager/
-│       ├── MainActivity.java      # Main screen + cleaning + monitoring
+│       ├── MainActivity.java      # Activity lifecycle, data loading, search and selection
+│       ├── DashboardBuilder.java  # Dashboard view tree (hero, banners, buttons and list)
 │       ├── SettingsPanel.java     # Settings screen (language, monitoring, safe mode, about)
 │       ├── Loc.java               # Language switching and layout direction
 │       ├── Prefs.java             # Preferences (language, safe mode, monitoring…)

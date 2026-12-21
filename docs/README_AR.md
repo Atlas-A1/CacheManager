@@ -99,7 +99,8 @@ chmod +x build.sh
 │   │   ├── drawable/        # أيقونات وخلفيات
 │   │   └── mipmap-anydpi-v26/
 │   └── src/com/app/cachemanager/
-│       ├── MainActivity.java      # الواجهة الرئيسية + الحذف + المراقبة
+│       ├── MainActivity.java      # دورة حياة النشاط وتحميل البيانات والبحث والتحديد
+│       ├── DashboardBuilder.java  # بناء واجهة اللوحة (الهيرو والبطاقات والأزرار والقائمة)
 │       ├── SettingsPanel.java     # شاشة الإعدادات (اللغة، المراقبة، الوضع الآمن، حول التطبيق)
 │       ├── Loc.java               # تبديل اللغة واتجاه الواجهة
 │       ├── Prefs.java             # التفضيلات (اللغة، الوضع الآمن، المراقبة…)

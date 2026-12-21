@@ -8,29 +8,16 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
-import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
-import android.text.Editable;
-import android.text.InputType;
-import android.text.TextUtils;
-import android.text.TextWatcher;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
-import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.ListView;
-import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
@@ -71,22 +58,7 @@ public class MainActivity extends Activity {
 
     // ---- views ----
     private AppAdapter adapter;
-    private ListView listView;
-    private EditText searchBox;
-    private ImageView refreshBtn;
-    private TextView sortBtn;
-    private TextView heroValue, heroPct, heroSub, legCache, legUsed, legFree;
-    private RingGauge ringGauge;
-    private StorageBar storageBar;
-    private TextView statTotal, statSystem, statUser, statDisabled;
-    private LinearLayout rootBanner;
-    private TextView rootBannerSub;
-    private TextView clearAllBtn, safeToggle;
-    private LinearLayout newBanner;
-    private TextView newBannerTitle, newBannerSub, newBannerSelect, newBannerDismiss;
-    private TextView sectionTitle, selectAllBtn, emptyFooter;
-    private LinearLayout bottomBar;
-    private TextView bottomAction, bottomCancel;
+    private DashboardBuilder.Views views;
 
     // ---- settings + cleaning ----
     private SettingsPanel settings;
@@ -129,6 +101,72 @@ public class MainActivity extends Activity {
         @Override
         public void onRowLongClick(AppInfo a) {
             toggleSelection(a);
+        }
+    };
+
+    private final DashboardBuilder.Listener dashboardListener = new DashboardBuilder.Listener() {
+        @Override
+        public void onSettingsClick() {
+            openSettings();
+        }
+
+        @Override
+        public void onRefreshClick() {
+            if (!loading && !isCleaning()) reload(true);
+        }
+
+        @Override
+        public void onSearchChanged(String q) {
+            query = q;
+            applyFilter();
+        }
+
+        @Override
+        public void onSortClick() {
+            sortMode = 1 - sortMode;
+            updateSortButton();
+            applyFilter();
+        }
+
+        @Override
+        public void onSafeToggleClick() {
+            Prefs.setSafeMode(MainActivity.this, !Prefs.isSafeMode(MainActivity.this));
+            updateSafeToggle();
+        }
+
+        @Override
+        public void onClearAllClick() {
+            if (cleaner != null) cleaner.confirmClearAll();
+        }
+
+        @Override
+        public void onRootRetryClick() {
+            if (!loading && !isCleaning()) reload(true);
+        }
+
+        @Override
+        public void onNewSelectClick() {
+            selectNewApps();
+        }
+
+        @Override
+        public void onNewDismissClick() {
+            dismissNewBadges();
+        }
+
+        @Override
+        public void onSelectAllClick() {
+            toggleSelectAll();
+        }
+
+        @Override
+        public void onClearSelectedClick() {
+            if (cleaner != null) cleaner.confirmClearSelected();
+        }
+
+        @Override
+        public void onCancelSelectionClick() {
+            clearSelection();
         }
     };
 
@@ -215,8 +253,8 @@ public class MainActivity extends Activity {
         @Override
         public void onCleanRootLost(Scanner.Snapshot after) {
             rootGranted = false;
-            rootBanner.setVisibility(View.VISIBLE);
-            rootBannerSub.setText(getString(R.string.root_denied_msg,
+            views.rootBanner.setVisibility(View.VISIBLE);
+            views.rootBannerSub.setText(getString(R.string.root_denied_msg,
                     after.error == null ? getString(R.string.err_root_denied) : after.error));
             updateSettingsState();
         }
@@ -244,9 +282,14 @@ public class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
         }
         PackageNotifier.createChannels(this);
-        setContentView(buildUi());
+        views = new DashboardBuilder(this, dashboardListener).build();
+        setContentView(views.root);
+        settings = new SettingsPanel(this, settingsListener);
+        views.root.addView(settings.view(), new FrameLayout.LayoutParams(MP, MP));
+        cleaner = new CleanController(this, cleanHost);
+        views.root.addView(cleaner.view(), new FrameLayout.LayoutParams(MP, MP));
         adapter = new AppAdapter(this, selected, rowListener);
-        listView.setAdapter(adapter);
+        views.listView.setAdapter(adapter);
 
         IntentFilter df = new IntentFilter(PackageTracker.ACTION_PACKAGES_CHANGED);
         registerSafe(dataReceiver, df, false);
@@ -333,212 +376,6 @@ public class MainActivity extends Activity {
         handleBack();
     }
 
-    // =====================================================================
-    //  UI construction
-    // =====================================================================
-
-    private View buildUi() {
-        FrameLayout root = new FrameLayout(this);
-        root.setBackground(new AuroraDrawable(this));
-        root.setLayoutDirection(Loc.isEnglish(this) ? View.LAYOUT_DIRECTION_LTR : View.LAYOUT_DIRECTION_RTL);
-
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setFitsSystemWindows(true);
-        root.addView(content, new FrameLayout.LayoutParams(MP, MP));
-
-        // ----- top bar: logo, title, settings and refresh in one row -----
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(Ui.dp(this, 16), Ui.dp(this, 10), Ui.dp(this, 16), Ui.dp(this, 2));
-
-        LogoView logo = new LogoView(this);
-        top.addView(logo, new LinearLayout.LayoutParams(Ui.dp(this, 34), Ui.dp(this, 34)));
-
-        LinearLayout titleCol = new LinearLayout(this);
-        titleCol.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams titleColLp = new LinearLayout.LayoutParams(0, WC, 1f);
-        titleColLp.setMarginStart(Ui.dp(this, 10));
-        titleColLp.setMarginEnd(Ui.dp(this, 6));
-        top.addView(titleCol, titleColLp);
-
-        TextView title = Ui.text(this, getString(R.string.app_name), 16.5f, Ui.TEXT, true);
-        title.setSingleLine(true);
-        title.setEllipsize(TextUtils.TruncateAt.END);
-        titleCol.addView(title, new LinearLayout.LayoutParams(MP, WC));
-
-        TextView subtitle = Ui.text(this, getString(R.string.subtitle), 10f, Ui.MUTED, false);
-        subtitle.setSingleLine(true);
-        subtitle.setEllipsize(TextUtils.TruncateAt.END);
-        titleCol.addView(subtitle, marginLp(MP, WC, Ui.dp(this, 1), 0, 0, 0));
-
-        ImageView settingsBtn = Ui.iconButton(this, R.drawable.ic_settings, Ui.MUTED, 36, 18);
-        settingsBtn.setContentDescription(getString(R.string.settings));
-        settingsBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openSettings();
-            }
-        });
-        top.addView(settingsBtn, new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36)));
-
-        refreshBtn = Ui.iconButton(this, R.drawable.ic_refresh, Ui.ACCENT, 36, 18);
-        refreshBtn.setContentDescription(getString(R.string.refresh));
-        refreshBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (!loading && !isCleaning()) reload(true);
-            }
-        });
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(Ui.dp(this, 36), Ui.dp(this, 36));
-        rlp.setMarginStart(Ui.dp(this, 6));
-        top.addView(refreshBtn, rlp);
-        content.addView(top, new LinearLayout.LayoutParams(MP, WC));
-
-        // ----- search + sort in one row -----
-        LinearLayout searchRow = new LinearLayout(this);
-        searchRow.setOrientation(LinearLayout.HORIZONTAL);
-        searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        searchRow.setPadding(Ui.dp(this, 16), Ui.dp(this, 8), Ui.dp(this, 16), Ui.dp(this, 6));
-
-        searchBox = new EditText(this);
-        searchBox.setHint(getString(R.string.search_hint));
-        searchBox.setTextSize(14f);
-        searchBox.setTextColor(Ui.TEXT);
-        searchBox.setHintTextColor(Ui.MUTED);
-        searchBox.setSingleLine(true);
-        searchBox.setInputType(InputType.TYPE_CLASS_TEXT);
-        searchBox.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
-        searchBox.setBackground(Ui.glassSoft(this, 16));
-        searchBox.setPadding(Ui.dp(this, 12), Ui.dp(this, 10), Ui.dp(this, 12), Ui.dp(this, 10));
-        Ui.tintCompound(searchBox, R.drawable.ic_search, Ui.MUTED);
-        searchBox.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                query = s == null ? "" : s.toString();
-                applyFilter();
-            }
-        });
-        searchRow.addView(searchBox, new LinearLayout.LayoutParams(0, WC, 1f));
-
-        sortBtn = Ui.button(this, getString(R.string.sort_cache_short), 11f, Ui.ACCENT, Ui.CARD2, Ui.BORDER);
-        sortBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 9), Ui.dp(this, 10), Ui.dp(this, 9));
-        sortBtn.setBackground(Ui.pill(this, Ui.CARD2, 0x332F4466));
-        sortBtn.setSingleLine(true);
-        Ui.tintCompound(sortBtn, R.drawable.ic_sort, Ui.ACCENT);
-        updateSortButton();
-        sortBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                sortMode = 1 - sortMode;
-                updateSortButton();
-                applyFilter();
-            }
-        });
-        LinearLayout.LayoutParams srp = new LinearLayout.LayoutParams(WC, WC);
-        srp.setMarginStart(Ui.dp(this, 8));
-        searchRow.addView(sortBtn, srp);
-        content.addView(searchRow, new LinearLayout.LayoutParams(MP, WC));
-
-        // ----- list -----
-        FrameLayout listWrap = new FrameLayout(this);
-        content.addView(listWrap, new LinearLayout.LayoutParams(MP, 0, 1f));
-
-        listView = new ListView(this);
-        listView.setDivider(null);
-        listView.setDividerHeight(0);
-        listView.setSelector(new ColorDrawable(0x00000000));
-        listView.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        listView.setClipToPadding(false);
-        listView.setPadding(0, 0, 0, Ui.dp(this, 10));
-        listWrap.addView(listView, new FrameLayout.LayoutParams(MP, MP));
-
-        emptyFooter = Ui.text(this, "", 13f, Ui.MUTED, false);
-        emptyFooter.setGravity(Gravity.CENTER);
-        emptyFooter.setPadding(Ui.dp(this, 20), Ui.dp(this, 14), Ui.dp(this, 20), Ui.dp(this, 24));
-        emptyFooter.setLineSpacing(0f, 1.3f);
-
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.VERTICAL);
-        header.setPadding(Ui.dp(this, 12), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 2));
-        header.addView(buildHeroCard());
-        rootBanner = buildRootBanner();
-        header.addView(rootBanner);
-        header.addView(buildClearButton());
-        safeToggle = Ui.text(this, "", 10.5f, Ui.GREEN, true);
-        safeToggle.setGravity(Gravity.CENTER);
-        safeToggle.setPadding(Ui.dp(this, 10), Ui.dp(this, 7), Ui.dp(this, 10), Ui.dp(this, 7));
-        safeToggle.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 6), 0, 0, 0));
-        safeToggle.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Prefs.setSafeMode(MainActivity.this, !Prefs.isSafeMode(MainActivity.this));
-                updateSafeToggle();
-            }
-        });
-        header.addView(safeToggle);
-        newBanner = buildNewBanner();
-        header.addView(newBanner);
-        header.addView(buildStatsGrid());
-        header.addView(buildSectionRow());
-
-        listView.addHeaderView(header, null, false);
-        listView.addFooterView(emptyFooter, null, false);
-
-        // ----- bottom selection bar -----
-        bottomBar = new LinearLayout(this);
-        bottomBar.setOrientation(LinearLayout.HORIZONTAL);
-        bottomBar.setGravity(Gravity.CENTER_VERTICAL);
-        bottomBar.setVisibility(View.GONE);
-        bottomBar.setPadding(Ui.dp(this, 7), Ui.dp(this, 7), Ui.dp(this, 7), Ui.dp(this, 7));
-        bottomBar.setBackground(Ui.glass(this, 22));
-        bottomBar.setElevation(Ui.dp(this, 8));
-        bottomAction = Ui.text(this, getString(R.string.clear_selected), 13.5f, 0xFFFFFFFF, true);
-        bottomAction.setGravity(Gravity.CENTER);
-        bottomAction.setPadding(Ui.dp(this, 14), Ui.dp(this, 13), Ui.dp(this, 14), Ui.dp(this, 13));
-        bottomAction.setBackground(Ui.gradientRound(Ui.RED_BTN, Ui.RED_BTN_DARK, Ui.dp(this, 16)));
-        Ui.tintCompound(bottomAction, R.drawable.ic_trash, 0xFFFFFFFF);
-        bottomAction.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (cleaner != null) cleaner.confirmClearSelected();
-            }
-        });
-        bottomBar.addView(bottomAction, new LinearLayout.LayoutParams(0, WC, 1f));
-        bottomCancel = Ui.button(this, getString(R.string.cancel), 12.5f, Ui.MUTED, Ui.CARD2, Ui.BORDER);
-        bottomCancel.setPadding(Ui.dp(this, 16), Ui.dp(this, 13), Ui.dp(this, 16), Ui.dp(this, 13));
-        bottomCancel.setBackground(Ui.pill(this, Ui.CARD2, 0x332F4466));
-        bottomCancel.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                clearSelection();
-            }
-        });
-        LinearLayout.LayoutParams bclp = new LinearLayout.LayoutParams(WC, WC);
-        bclp.setMarginStart(Ui.dp(this, 8));
-        bottomBar.addView(bottomCancel, bclp);
-        LinearLayout.LayoutParams bblp = new LinearLayout.LayoutParams(MP, WC);
-        bblp.setMargins(Ui.dp(this, 14), 0, Ui.dp(this, 14), Ui.dp(this, 10));
-        content.addView(bottomBar, bblp);
-
-        // ----- progress overlay + settings, layered above the main content -----
-        settings = new SettingsPanel(this, settingsListener);
-        root.addView(settings.view(), new FrameLayout.LayoutParams(MP, MP));
-        cleaner = new CleanController(this, cleanHost);
-        root.addView(cleaner.view(), new FrameLayout.LayoutParams(MP, MP));
-
-        return root;
-    }
-
     private void openSettings() {
         if (settings != null) settings.open(rootGranted);
     }
@@ -559,252 +396,10 @@ public class MainActivity extends Activity {
         recreate();
     }
 
-    private LinearLayout.LayoutParams marginLp(int w, int h, int top, int start, int end, int bottom) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
-        if (top != 0) p.topMargin = top;
-        if (bottom != 0) p.bottomMargin = bottom;
-        if (start != 0) p.setMarginStart(start);
-        if (end != 0) p.setMarginEnd(end);
-        return p;
-    }
-
-    private View buildHeroCard() {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12), Ui.dp(this, 12));
-        card.setBackground(Ui.glass(this, 22));
-        card.setElevation(Ui.dp(this, 2));
-        card.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 4), 0, 0, 0));
-
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(row, new LinearLayout.LayoutParams(MP, WC));
-
-        FrameLayout ringWrap = new FrameLayout(this);
-        ringGauge = new RingGauge(this);
-        FrameLayout.LayoutParams rgLp = new FrameLayout.LayoutParams(Ui.dp(this, 116), Ui.dp(this, 116));
-        rgLp.gravity = Gravity.CENTER;
-        ringWrap.addView(ringGauge, rgLp);
-
-        LinearLayout center = new LinearLayout(this);
-        center.setOrientation(LinearLayout.VERTICAL);
-        center.setGravity(Gravity.CENTER);
-        heroValue = Ui.display(this, "—", 19f, Ui.GOLD);
-        heroValue.setGravity(Gravity.CENTER);
-        heroValue.setSingleLine(true);
-        heroPct = Ui.text(this, getString(R.string.hero_center_pct, "—"), 8.5f, Ui.MUTED, false);
-        heroPct.setGravity(Gravity.CENTER);
-        heroPct.setSingleLine(true);
-        center.addView(heroValue, new LinearLayout.LayoutParams(MP, WC));
-        center.addView(heroPct, marginLp(MP, WC, Ui.dp(this, 1), 0, 0, 0));
-        FrameLayout.LayoutParams cLp = new FrameLayout.LayoutParams(MP, WC);
-        cLp.gravity = Gravity.CENTER;
-        cLp.setMargins(Ui.dp(this, 22), 0, Ui.dp(this, 22), 0);
-        ringWrap.addView(center, cLp);
-        row.addView(ringWrap, new LinearLayout.LayoutParams(Ui.dp(this, 116), Ui.dp(this, 116)));
-
-        LinearLayout info = new LinearLayout(this);
-        info.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, WC, 1f);
-        ilp.setMarginStart(Ui.dp(this, 12));
-        row.addView(info, ilp);
-
-        info.addView(Ui.text(this, getString(R.string.hero_total), 11f, Ui.MUTED, false),
-                new LinearLayout.LayoutParams(MP, WC));
-
-        heroSub = Ui.text(this, getString(R.string.hero_loading), 10f, Ui.MUTED, false);
-        heroSub.setMaxLines(2);
-        info.addView(heroSub, marginLp(MP, WC, Ui.dp(this, 1), 0, 0, 0));
-
-        storageBar = new StorageBar(this);
-        info.addView(storageBar, marginLp(MP, Ui.dp(this, 7), Ui.dp(this, 8), 0, 0, 0));
-
-        LinearLayout legend = new LinearLayout(this);
-        legend.setOrientation(LinearLayout.VERTICAL);
-        legCache = Ui.text(this, getString(R.string.legend_cache, "—"), 10f, Ui.MUTED, false);
-        legUsed = Ui.text(this, getString(R.string.legend_used, "—", "—"), 10f, Ui.MUTED, false);
-        legFree = Ui.text(this, getString(R.string.legend_free, "—"), 10f, Ui.MUTED, false);
-        legCache.setSingleLine(true);
-        legUsed.setSingleLine(true);
-        legFree.setSingleLine(true);
-        addLegend(legend, Ui.GOLD, legCache);
-        addLegend(legend, Ui.ACCENT2, legUsed);
-        addLegend(legend, 0xFF334155, legFree);
-        info.addView(legend, marginLp(MP, WC, Ui.dp(this, 6), 0, 0, 0));
-        return card;
-    }
-
-    private void addLegend(LinearLayout parent, int color, TextView label) {
-        LinearLayout item = new LinearLayout(this);
-        item.setOrientation(LinearLayout.HORIZONTAL);
-        item.setGravity(Gravity.CENTER_VERTICAL);
-        View dot = new View(this);
-        dot.setBackground(Ui.circle(color));
-        item.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 6), Ui.dp(this, 6)));
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(WC, WC);
-        tlp.setMarginStart(Ui.dp(this, 5));
-        item.addView(label, tlp);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MP, WC);
-        lp.topMargin = Ui.dp(this, 3);
-        parent.addView(item, lp);
-    }
-
-    private View buildStatsGrid() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setBaselineAligned(false);
-        row.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 8), 0, 0, 0));
-        statTotal = addStatTile(row, getString(R.string.stat_total), Ui.GOLD, true);
-        statSystem = addStatTile(row, getString(R.string.stat_system), Ui.BLUE, false);
-        statUser = addStatTile(row, getString(R.string.stat_user), Ui.GREEN, false);
-        statDisabled = addStatTile(row, getString(R.string.stat_disabled), Ui.RED, false);
-        return row;
-    }
-
-    private TextView addStatTile(LinearLayout row, String label, int color, boolean first) {
-        LinearLayout tile = new LinearLayout(this);
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setPadding(Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6));
-        tile.setBackground(Ui.glassSoft(this, 16));
-        tile.setElevation(Ui.dp(this, 1));
-        LinearLayout labelRow = new LinearLayout(this);
-        labelRow.setOrientation(LinearLayout.HORIZONTAL);
-        labelRow.setGravity(Gravity.CENTER_VERTICAL);
-        View dot = new View(this);
-        dot.setBackground(Ui.circle(color));
-        labelRow.addView(dot, new LinearLayout.LayoutParams(Ui.dp(this, 5), Ui.dp(this, 5)));
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(WC, WC);
-        llp.setMarginStart(Ui.dp(this, 5));
-        TextView labelView = Ui.text(this, label, 9.5f, Ui.MUTED, false);
-        labelView.setMaxLines(2);
-        labelView.setLineSpacing(0f, 1f);
-        labelRow.addView(labelView, llp);
-        tile.addView(labelRow, new LinearLayout.LayoutParams(MP, WC));
-        TextView val = Ui.display(this, "—", 19f, color);
-        val.setSingleLine(true);
-        tile.addView(val, marginLp(WC, WC, Ui.dp(this, 2), 0, 0, 0));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.dp(this, 54), 1f);
-        if (!first) lp.setMarginStart(Ui.dp(this, 5));
-        row.addView(tile, lp);
-        return val;
-    }
-
-    private LinearLayout buildRootBanner() {
-        LinearLayout b = new LinearLayout(this);
-        b.setOrientation(LinearLayout.VERTICAL);
-        b.setPadding(Ui.dp(this, 16), Ui.dp(this, 15), Ui.dp(this, 16), Ui.dp(this, 15));
-        b.setBackground(Ui.glassDanger(this, 18));
-        b.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 12), 0, 0, 0));
-        b.addView(Ui.text(this, getString(R.string.root_banner_title), 14f, Ui.RED, true));
-        rootBannerSub = Ui.text(this, getString(R.string.root_banner_sub), 12f, Ui.TEXT, false);
-        b.addView(rootBannerSub, marginLp(MP, WC, Ui.dp(this, 4), 0, 0, 0));
-        TextView btn = Ui.button(this, getString(R.string.root_retry), 13f, Ui.TEXT, Ui.CARD2, Ui.BORDER);
-        btn.setBackground(Ui.pill(this, Ui.CARD2, 0x552F4466));
-        btn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (!loading && !isCleaning()) reload(true);
-            }
-        });
-        b.addView(btn, marginLp(MP, WC, Ui.dp(this, 10), 0, 0, 0));
-        b.setVisibility(View.GONE);
-        return b;
-    }
-
-    private View buildClearButton() {
-        clearAllBtn = new TextView(this);
-        clearAllBtn.setText(getString(R.string.clear_all));
-        clearAllBtn.setTextSize(14.5f);
-        clearAllBtn.setTextColor(0xFFFFFFFF);
-        clearAllBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        clearAllBtn.setGravity(Gravity.CENTER);
-        clearAllBtn.setPadding(Ui.dp(this, 16), Ui.dp(this, 13), Ui.dp(this, 16), Ui.dp(this, 13));
-        clearAllBtn.setBackground(Ui.gradientRound(Ui.RED_BTN, Ui.RED_BTN_DARK, Ui.dp(this, 18)));
-        clearAllBtn.setElevation(Ui.dp(this, 4));
-        Ui.tintCompound(clearAllBtn, R.drawable.ic_trash, 0xFFFFFFFF);
-        clearAllBtn.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 8), 0, 0, 0));
-        clearAllBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                if (cleaner != null) cleaner.confirmClearAll();
-            }
-        });
-        return clearAllBtn;
-    }
-
-    private LinearLayout buildNewBanner() {
-        LinearLayout b = new LinearLayout(this);
-        b.setOrientation(LinearLayout.VERTICAL);
-        b.setPadding(Ui.dp(this, 16), Ui.dp(this, 14), Ui.dp(this, 16), Ui.dp(this, 14));
-        b.setBackground(Ui.glassSuccess(this, 18));
-        b.setLayoutParams(marginLp(MP, WC, Ui.dp(this, 12), 0, 0, 0));
-        newBannerTitle = Ui.text(this, getString(R.string.new_title), 14f, Ui.GREEN, true);
-        b.addView(newBannerTitle);
-        newBannerSub = Ui.text(this, "", 12f, Ui.TEXT, false);
-        b.addView(newBannerSub, marginLp(MP, WC, Ui.dp(this, 4), 0, 0, 0));
-        LinearLayout btns = new LinearLayout(this);
-        btns.setOrientation(LinearLayout.HORIZONTAL);
-        newBannerSelect = Ui.button(this, getString(R.string.new_select), 12f, Ui.GREEN, Ui.CARD2, Ui.BORDER);
-        newBannerSelect.setPadding(Ui.dp(this, 8), Ui.dp(this, 9), Ui.dp(this, 8), Ui.dp(this, 9));
-        newBannerSelect.setBackground(Ui.pill(this, Ui.CARD2, 0x5534D399));
-        newBannerSelect.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                int c = 0;
-                for (AppInfo a : allApps) {
-                    if (a.isNew && selected.add(a.pkg)) c++;
-                }
-                if (adapter != null) adapter.notifyDataSetChanged();
-                updateBottomBar();
-                if (c > 0) Toast.makeText(MainActivity.this, getString(R.string.new_selected_toast, c), Toast.LENGTH_SHORT).show();
-            }
-        });
-        newBannerDismiss = Ui.button(this, getString(R.string.new_dismiss), 12f, Ui.MUTED, Ui.CARD2, Ui.BORDER);
-        newBannerDismiss.setPadding(Ui.dp(this, 8), Ui.dp(this, 9), Ui.dp(this, 8), Ui.dp(this, 9));
-        newBannerDismiss.setBackground(Ui.pill(this, Ui.CARD2, 0x332F4466));
-        newBannerDismiss.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                dismissNewBadges();
-            }
-        });
-        btns.addView(newBannerSelect, new LinearLayout.LayoutParams(0, WC, 1f));
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, WC, 1f);
-        dlp.setMarginStart(Ui.dp(this, 8));
-        btns.addView(newBannerDismiss, dlp);
-        b.addView(btns, marginLp(MP, WC, Ui.dp(this, 10), 0, 0, 0));
-        b.setVisibility(View.GONE);
-        return b;
-    }
-
-    private View buildSectionRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Ui.dp(this, 5), Ui.dp(this, 10), 0, Ui.dp(this, 2));
-        row.setLayoutParams(new LinearLayout.LayoutParams(MP, WC));
-        sectionTitle = Ui.text(this, getString(R.string.section_apps), 14.5f, Ui.TEXT, true);
-        row.addView(sectionTitle, new LinearLayout.LayoutParams(0, WC, 1f));
-        selectAllBtn = Ui.text(this, getString(R.string.select_all), 11f, Ui.ACCENT, true);
-        selectAllBtn.setPadding(Ui.dp(this, 10), Ui.dp(this, 7), Ui.dp(this, 10), Ui.dp(this, 7));
-        selectAllBtn.setBackground(Ui.pill(this, Ui.CARD2, 0x332F4466));
-        Ui.tintCompound(selectAllBtn, R.drawable.ic_check, Ui.ACCENT);
-        selectAllBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                toggleSelectAll();
-            }
-        });
-        row.addView(selectAllBtn, new LinearLayout.LayoutParams(WC, WC));
-        return row;
-    }
-
     private void updateSortButton() {
-        if (sortBtn == null) return;
-        sortBtn.setText(getString(sortMode == 1 ? R.string.sort_name_short : R.string.sort_cache_short));
-        sortBtn.setContentDescription(getString(sortMode == 1 ? R.string.sort_name : R.string.sort_cache));
+        if (views == null || views.sortBtn == null) return;
+        views.sortBtn.setText(getString(sortMode == 1 ? R.string.sort_name_short : R.string.sort_cache_short));
+        views.sortBtn.setContentDescription(getString(sortMode == 1 ? R.string.sort_name : R.string.sort_cache));
     }
 
     // =====================================================================
@@ -853,8 +448,8 @@ public class MainActivity extends Activity {
         }
         loading = true;
         if (userInitiated) {
-            refreshBtn.animate().rotationBy(360f).setDuration(650L).start();
-            refreshBtn.setAlpha(0.55f);
+            views.refreshBtn.animate().rotationBy(360f).setDuration(650L).start();
+            views.refreshBtn.setAlpha(0.55f);
         }
         executeBg(new Runnable() {
             @Override
@@ -864,7 +459,7 @@ public class MainActivity extends Activity {
                     @Override
                     public void run() {
                         loading = false;
-                        refreshBtn.setAlpha(1f);
+                        views.refreshBtn.setAlpha(1f);
                         applySnapshot(s);
                         if (pendingReload) {
                             pendingReload = false;
@@ -879,20 +474,20 @@ public class MainActivity extends Activity {
     private void applySnapshot(Scanner.Snapshot s) {
         if (!s.rootOk) {
             rootGranted = false;
-            rootBanner.setVisibility(View.VISIBLE);
-            rootBannerSub.setText(getString(R.string.root_denied_msg,
+            views.rootBanner.setVisibility(View.VISIBLE);
+            views.rootBannerSub.setText(getString(R.string.root_denied_msg,
                     s.error == null ? getString(R.string.err_root_denied) : s.error));
             if (allApps.isEmpty()) {
-                heroValue.setText("—");
-                heroPct.setText(getString(R.string.hero_center_pct, "—"));
-                heroSub.setText(getString(R.string.hero_waiting_root));
-                storageBar.setData(0, 0, 0);
-                ringGauge.setData(0, 0, 0);
-                statTotal.setText("—");
-                statSystem.setText("—");
-                statUser.setText("—");
-                statDisabled.setText("—");
-                sectionTitle.setText(getString(R.string.section_apps));
+                views.heroValue.setText("—");
+                views.heroPct.setText(getString(R.string.hero_center_pct, "—"));
+                views.heroSub.setText(getString(R.string.hero_waiting_root));
+                views.storageBar.setData(0, 0, 0);
+                views.ringGauge.setData(0, 0, 0);
+                views.statTotal.setText("—");
+                views.statSystem.setText("—");
+                views.statUser.setText("—");
+                views.statDisabled.setText("—");
+                views.sectionTitle.setText(getString(R.string.section_apps));
                 adapter.setData(new ArrayList<AppInfo>(), 1);
                 applyEmptyFooter();
             }
@@ -901,7 +496,7 @@ public class MainActivity extends Activity {
             return;
         }
         rootGranted = true;
-        rootBanner.setVisibility(View.GONE);
+        views.rootBanner.setVisibility(View.GONE);
         snap = s;
         allApps.clear();
         allApps.addAll(s.apps);
@@ -917,37 +512,37 @@ public class MainActivity extends Activity {
     private void updateSummary() {
         if (snap == null) return;
         double p = snap.totalBytes > 0 ? snap.totalCache * 100.0 / snap.totalBytes : 0;
-        heroValue.setText(Fmt.bytes(snap.totalCache));
-        heroPct.setText(getString(R.string.hero_center_pct, Fmt.pct2(p)));
-        heroSub.setText(getString(R.string.hero_share, Fmt.pct2(p), Fmt.bytes(snap.totalBytes)));
+        views.heroValue.setText(Fmt.bytes(snap.totalCache));
+        views.heroPct.setText(getString(R.string.hero_center_pct, Fmt.pct2(p)));
+        views.heroSub.setText(getString(R.string.hero_share, Fmt.pct2(p), Fmt.bytes(snap.totalBytes)));
         long used = Math.max(0, snap.totalBytes - snap.freeBytes);
         long usedOther = Math.max(0, used - snap.totalCache);
         long free = Math.max(0, snap.freeBytes);
-        storageBar.setData(snap.totalCache, usedOther, free);
-        ringGauge.setData(snap.totalCache, usedOther, free);
-        legCache.setText(getString(R.string.legend_cache, Fmt.bytes(snap.totalCache)));
-        legUsed.setText(getString(R.string.legend_used, Fmt.bytes(used),
+        views.storageBar.setData(snap.totalCache, usedOther, free);
+        views.ringGauge.setData(snap.totalCache, usedOther, free);
+        views.legCache.setText(getString(R.string.legend_cache, Fmt.bytes(snap.totalCache)));
+        views.legUsed.setText(getString(R.string.legend_used, Fmt.bytes(used),
                 Fmt.pct2(snap.totalBytes > 0 ? used * 100.0 / snap.totalBytes : 0)));
-        legFree.setText(getString(R.string.legend_free, Fmt.bytes(free)));
-        statTotal.setText(String.valueOf(snap.total));
-        statSystem.setText(String.valueOf(snap.system));
-        statUser.setText(String.valueOf(snap.user));
-        statDisabled.setText(String.valueOf(snap.disabled));
-        clearAllBtn.setText(snap.totalCache > 0
+        views.legFree.setText(getString(R.string.legend_free, Fmt.bytes(free)));
+        views.statTotal.setText(String.valueOf(snap.total));
+        views.statSystem.setText(String.valueOf(snap.system));
+        views.statUser.setText(String.valueOf(snap.user));
+        views.statDisabled.setText(String.valueOf(snap.disabled));
+        views.clearAllBtn.setText(snap.totalCache > 0
                 ? getString(R.string.clear_all_with_size, Fmt.bytes(snap.totalCache))
                 : getString(R.string.nothing_to_clear));
-        clearAllBtn.setAlpha(snap.totalCache > 0 ? 1f : 0.55f);
+        views.clearAllBtn.setAlpha(snap.totalCache > 0 ? 1f : 0.55f);
         updateNewBanner();
     }
 
     private void updateNewBanner() {
         int n = snap == null ? 0 : snap.newCount;
         if (n <= 0) {
-            newBanner.setVisibility(View.GONE);
+            views.newBanner.setVisibility(View.GONE);
             return;
         }
-        newBanner.setVisibility(View.VISIBLE);
-        newBannerTitle.setText(getString(R.string.new_title_n, n));
+        views.newBanner.setVisibility(View.VISIBLE);
+        views.newBannerTitle.setText(getString(R.string.new_title_n, n));
         StringBuilder sb = new StringBuilder();
         String sep = getString(R.string.new_list_sep);
         int shown = 0;
@@ -961,7 +556,7 @@ public class MainActivity extends Activity {
                 break;
             }
         }
-        newBannerSub.setText(getString(R.string.new_sub, sb.toString()));
+        views.newBannerSub.setText(getString(R.string.new_sub, sb.toString()));
     }
 
     private void applyFilter() {
@@ -989,28 +584,28 @@ public class MainActivity extends Activity {
         long tc = snap == null ? 1 : Math.max(1, snap.totalCache);
         adapter.setData(f, tc);
         if (allApps.isEmpty()) {
-            sectionTitle.setText(getString(R.string.section_apps));
+            views.sectionTitle.setText(getString(R.string.section_apps));
         } else if (q.isEmpty()) {
-            sectionTitle.setText(getString(R.string.section_apps_count, f.size()));
+            views.sectionTitle.setText(getString(R.string.section_apps_count, f.size()));
         } else {
-            sectionTitle.setText(getString(R.string.section_search_count, f.size(), allApps.size()));
+            views.sectionTitle.setText(getString(R.string.section_search_count, f.size(), allApps.size()));
         }
         applyEmptyFooter();
         updateSelectAllLabel();
     }
 
     private void applyEmptyFooter() {
-        if (emptyFooter == null) return;
+        if (views.emptyFooter == null) return;
         if (allApps.isEmpty()) {
-            emptyFooter.setVisibility(View.VISIBLE);
-            emptyFooter.setText(rootGranted
+            views.emptyFooter.setVisibility(View.VISIBLE);
+            views.emptyFooter.setText(rootGranted
                     ? getString(R.string.empty_loading)
                     : getString(R.string.empty_root));
         } else if (shownApps.isEmpty()) {
-            emptyFooter.setVisibility(View.VISIBLE);
-            emptyFooter.setText(getString(R.string.empty_search));
+            views.emptyFooter.setVisibility(View.VISIBLE);
+            views.emptyFooter.setText(getString(R.string.empty_search));
         } else {
-            emptyFooter.setVisibility(View.GONE);
+            views.emptyFooter.setVisibility(View.GONE);
         }
     }
 
@@ -1025,8 +620,8 @@ public class MainActivity extends Activity {
     }
 
     private void updateSelectAllLabel() {
-        if (selectAllBtn == null) return;
-        selectAllBtn.setText(isAllShownSelected() ? getString(R.string.deselect_all) : getString(R.string.select_all));
+        if (views.selectAllBtn == null) return;
+        views.selectAllBtn.setText(isAllShownSelected() ? getString(R.string.deselect_all) : getString(R.string.select_all));
     }
 
     private void toggleSelectAll() {
@@ -1053,15 +648,15 @@ public class MainActivity extends Activity {
     }
 
     private void updateBottomBar() {
-        if (bottomBar == null) return;
+        if (views.bottomBar == null) return;
         int n = selected.size();
         if (n == 0) {
-            bottomBar.setVisibility(View.GONE);
+            views.bottomBar.setVisibility(View.GONE);
         } else {
-            bottomBar.setVisibility(View.VISIBLE);
+            views.bottomBar.setVisibility(View.VISIBLE);
             long bytes = 0;
             for (AppInfo a : allApps) if (selected.contains(a.pkg)) bytes += a.cache;
-            bottomAction.setText(getString(R.string.clear_selected_n, n, Fmt.bytes(bytes)));
+            views.bottomAction.setText(getString(R.string.clear_selected_n, n, Fmt.bytes(bytes)));
         }
         updateSelectAllLabel();
     }
@@ -1191,17 +786,27 @@ public class MainActivity extends Activity {
     private void updateSafeToggle() {
         boolean safe = Prefs.isSafeMode(this);
         if (safe) {
-            safeToggle.setText(getString(R.string.safe_on, CleanEngine.SAFE_SET.size()));
-            safeToggle.setTextColor(Ui.GREEN);
-            safeToggle.setBackground(Ui.glassSuccess(this, 14));
-            Ui.tintCompound(safeToggle, R.drawable.ic_shield, Ui.GREEN);
+            views.safeToggle.setText(getString(R.string.safe_on, CleanEngine.SAFE_SET.size()));
+            views.safeToggle.setTextColor(Ui.GREEN);
+            views.safeToggle.setBackground(Ui.glassSuccess(this, 14));
+            Ui.tintCompound(views.safeToggle, R.drawable.ic_shield, Ui.GREEN);
         } else {
-            safeToggle.setText(getString(R.string.safe_off));
-            safeToggle.setTextColor(Ui.GOLD);
-            safeToggle.setBackground(Ui.glassGold(this, 14));
-            Ui.tintCompound(safeToggle, R.drawable.ic_shield, Ui.GOLD);
+            views.safeToggle.setText(getString(R.string.safe_off));
+            views.safeToggle.setTextColor(Ui.GOLD);
+            views.safeToggle.setBackground(Ui.glassGold(this, 14));
+            Ui.tintCompound(views.safeToggle, R.drawable.ic_shield, Ui.GOLD);
         }
         if (settings != null) settings.syncSafe(safe);
+    }
+
+    private void selectNewApps() {
+        int c = 0;
+        for (AppInfo a : allApps) {
+            if (a.isNew && selected.add(a.pkg)) c++;
+        }
+        if (adapter != null) adapter.notifyDataSetChanged();
+        updateBottomBar();
+        if (c > 0) Toast.makeText(this, getString(R.string.new_selected_toast, c), Toast.LENGTH_SHORT).show();
     }
 
     private void dismissNewBadges() {
