@@ -9,7 +9,6 @@ import android.os.StatFs;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,11 +42,11 @@ final class Scanner {
             s.error = Loc.t(ctx, r.timedOut ? R.string.err_root_timeout : R.string.err_root_denied);
             return s;
         }
-        List<String> parts = splitSections(r.output);
-        Set<String> all = parsePkgList(parts.size() > 0 ? parts.get(0) : "");
-        Set<String> sys = parsePkgList(parts.size() > 1 ? parts.get(1) : "");
-        Set<String> dis = parsePkgList(parts.size() > 2 ? parts.get(2) : "");
-        Map<String, Long> cacheMap = parseCaches(parts.size() > 3 ? parts.get(3) : "");
+        List<String> parts = ScanParser.splitSections(r.output);
+        Set<String> all = ScanParser.parsePkgList(parts.size() > 0 ? parts.get(0) : "");
+        Set<String> sys = ScanParser.parsePkgList(parts.size() > 1 ? parts.get(1) : "");
+        Set<String> dis = ScanParser.parsePkgList(parts.size() > 2 ? parts.get(2) : "");
+        Map<String, Long> cacheMap = ScanParser.parseCaches(parts.size() > 3 ? parts.get(3) : "");
         all.remove("android");
         sys.remove("android");
         dis.remove("android");
@@ -106,7 +105,7 @@ final class Scanner {
         s.user = apps.size() - nSys;
         s.disabled = nDis;
         s.newCount = nNew;
-        long systemSize = parseSystemSize(parts.size() > 4 ? parts.get(4) : "");
+        long systemSize = ScanParser.parseSystemSize(parts.size() > 4 ? parts.get(4) : "");
         try {
             StatFs st = new StatFs(Environment.getDataDirectory().getAbsolutePath());
             // Match Settings > Storage: nominal total size from diskstats, real free space.
@@ -120,95 +119,9 @@ final class Scanner {
         return s;
     }
 
-    /** Reads the nominal total storage size shown by Android Settings (System Size). */
-    private static long parseSystemSize(String text) {
-        if (text == null) return 0;
-        for (String raw : text.split("\n")) {
-            String line = raw.trim();
-            if (!line.startsWith("System Size:")) continue;
-            try {
-                return Long.parseLong(line.substring("System Size:".length()).trim());
-            } catch (Throwable ignored) {
-                return 0;
-            }
-        }
-        return 0;
-    }
-
     private static String buildScanScript() {
         return "pm list packages; echo '@@SECT@@'; pm list packages -s; echo '@@SECT@@'; pm list packages -d; echo '@@SECT@@'; "
                 + "du -sk /data/data/*/cache /data/data/*/code_cache /data/user_de/0/*/cache /data/media/0/Android/data/*/cache 2>/dev/null; "
                 + "echo '@@SECT@@'; dumpsys diskstats 2>/dev/null | grep -E '^(System Size|Data-Free):'\n";
-    }
-
-    static Map<String, Long> parseCaches(String text) {
-        Map<String, Long> kbMap = new java.util.HashMap<String, Long>();
-        if (text == null) return new java.util.HashMap<String, Long>();
-        for (String raw : text.split("\n")) {
-            String line = raw.trim();
-            if (line.isEmpty()) continue;
-            int tab = line.indexOf('\t');
-            if (tab <= 0) {
-                tab = line.indexOf(' ');
-            }
-            if (tab <= 0) continue;
-            long kb;
-            try {
-                kb = Long.parseLong(line.substring(0, tab).trim());
-            } catch (Throwable ignored) {
-                continue;
-            }
-            String path = line.substring(tab + 1).trim();
-            String pkg = null;
-            if (path.startsWith("/data/data/")) {
-                pkg = between(path, "/data/data/");
-            } else if (path.startsWith("/data/user_de/0/")) {
-                pkg = between(path, "/data/user_de/0/");
-            } else if (path.startsWith("/data/media/0/Android/data/")) {
-                pkg = between(path, "/data/media/0/Android/data/");
-            }
-            if (pkg == null || pkg.isEmpty()) continue;
-            Long cur = kbMap.get(pkg);
-            kbMap.put(pkg, (cur == null ? 0L : cur) + kb);
-        }
-        Map<String, Long> out = new java.util.HashMap<String, Long>();
-        for (Map.Entry<String, Long> e : kbMap.entrySet()) {
-            out.put(e.getKey(), e.getValue() * 1024L);
-        }
-        return out;
-    }
-
-    private static String between(String path, String prefix) {
-        String rest = path.substring(prefix.length());
-        int slash = rest.indexOf('/');
-        return slash > 0 ? rest.substring(0, slash) : rest;
-    }
-
-    static List<String> splitSections(String output) {
-        List<String> parts = new ArrayList<String>();
-        StringBuilder cur = new StringBuilder();
-        for (String line : output.split("\n", -1)) {
-            if (line.trim().equals("@@SECT@@")) {
-                parts.add(cur.toString());
-                cur.setLength(0);
-            } else {
-                cur.append(line).append('\n');
-            }
-        }
-        parts.add(cur.toString());
-        return parts;
-    }
-
-    static Set<String> parsePkgList(String text) {
-        Set<String> out = new HashSet<String>();
-        if (text == null) return out;
-        for (String raw : text.split("\n")) {
-            String line = raw.trim();
-            if (line.startsWith("package:")) {
-                String p = line.substring(8).trim();
-                if (!p.isEmpty()) out.add(p);
-            }
-        }
-        return out;
     }
 }

@@ -15,7 +15,7 @@ A lightweight Android app to inspect per-app cache sizes and clear them in one b
 **Cache Manager** is a lightweight Android app written in plain Java (no AndroidX, no Kotlin) and built with a direct script (`aapt2` + `javac` + `d8` + `apksigner`) instead of Gradle. It provides a complete Arabic/English interface and clears app caches using root (KernelSU).
 
 Package name: `com.app.cachemanager`  
-Current version: `1.6` (versionCode 7)  
+Current version: `1.7` (versionCode 8)  
 Requires: Android 8.0 (API 26)+ and root access via **KernelSU** (no rootless mode).
 
 ### Features
@@ -75,12 +75,17 @@ chmod +x build.sh
 
 ### Tests
 
-Simple plain-JVM checks for the label-ordering rules need neither Android nor Gradle:
+Simple plain-JVM checks need neither Android nor Gradle, and cover four suites (81 checks):
 
 ```bash
 ./test.sh
 # AppSortTest: 9 checks passed
+# CleanRulesTest: 37 checks passed
+# ScanParserTest: 23 checks passed
+# FmtTest: 12 checks passed
 ```
+
+They also run automatically in GitHub Actions together with a build-verification APK job.
 
 ### Project structure
 
@@ -98,7 +103,9 @@ Simple plain-JVM checks for the label-ordering rules need neither Android nor Gr
 │       ├── Loc.java               # Language switching and layout direction
 │       ├── Prefs.java             # Preferences (language, safe mode, monitoring…)
 │       ├── Scanner.java           # App list and cache sizes
-│       ├── CleanEngine.java       # Deletion logic and package validation
+│       ├── ScanParser.java        # Root output parsers (pure Java)
+│       ├── CleanEngine.java       # Deletion runner (Android binding)
+│       ├── CleanRules.java        # Package validation, safe mode and script builder (pure Java)
 │       ├── RootShell.java         # Root command execution
 │       ├── PackageTracker.java    # New/removed app tracking
 │       ├── PackageNotifier.java   # Local notifications
@@ -112,7 +119,8 @@ Simple plain-JVM checks for the label-ordering rules need neither Android nor Gr
 │   ├── README.md        # Language chooser
 │   ├── README_AR.md     # Arabic guide
 │   └── README_EN.md     # This English guide
-├── tests/               # JVM tests (AppSortTest)
+├── .github/workflows/ci.yml # CI: tests + build verification
+├── tests/               # JVM tests (AppSort, CleanRules, ScanParser, Fmt)
 ├── test.sh
 ├── build.sh
 ├── keystore/            # Not uploaded (local signing key)
@@ -122,6 +130,7 @@ Simple plain-JVM checks for the label-ordering rules need neither Android nor Gr
 
 ### Changelog
 
+- **1.7**: Expanded automated tests to 4 suites (81 checks) covering sorting, package validation, safe-mode filtering, delete script generation, root output parsers and formatting; extracted `CleanRules` and `ScanParser` as pure Java; added lifecycle guards so UI callbacks are dropped after the activity is destroyed and background execution is skipped once the executor is shut down; added predictive back on Android 13+ via `OnBackInvokedCallback` with a legacy fallback; and removed deprecation warnings from the build.
 - **1.6**: Fixed immediate card highlighting when selecting via checkbox, improved progress accuracy (shows the app being cleaned and only increments after deletion completes), added internal package validation in the cleaner, extracted sorting into `AppSort` with plain-JVM tests, removed unused code and reduced APK size, and redesigned the main README as a concise landing page with separate Arabic and English guides.
 - **1.5**: Compact main dashboard showing the essential info in one viewport (header, search and sort in one row; horizontal cache card; single-row counters; app list visible without scrolling), and fixed name sorting to be truly alphabetical: letters first (A–Z, then Arabic letters) ignoring diacritics and direction marks, with digit/symbol-prefixed names such as "3 Button Navigation Bar" placed after letters.
 - **1.4**: New "Aurora Storage" design: midnight background with aurora glows and a fine dot grid, glass cards, an animated ring gauge, a new logo, icon buttons, a floating selection dock, a per-app share bar, vector icons, and improved contrast with full RTL/LTR support.

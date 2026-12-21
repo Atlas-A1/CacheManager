@@ -13,10 +13,21 @@ fi
 OUT="$(mktemp -d "$BASE_TMP/cachemanager-tests.XXXXXX")"
 trap 'rm -rf "$OUT"' EXIT
 
+SRC="$ROOT/app/src/com/app/cachemanager"
+TESTS="$ROOT/tests/com/app/cachemanager"
+
 javac -encoding UTF-8 -source 11 -target 11 -Xlint:-options \
   -d "$OUT" \
-  "$ROOT/app/src/com/app/cachemanager/AppInfo.java" \
-  "$ROOT/app/src/com/app/cachemanager/AppSort.java" \
-  "$ROOT/tests/com/app/cachemanager/AppSortTest.java"
+  "$SRC/AppInfo.java" \
+  "$SRC/AppSort.java" \
+  "$SRC/CleanRules.java" \
+  "$SRC/ScanParser.java" \
+  "$SRC/Fmt.java" \
+  "$TESTS/AppSortTest.java" \
+  "$TESTS/CleanRulesTest.java" \
+  "$TESTS/ScanParserTest.java" \
+  "$TESTS/FmtTest.java"
 
-java -cp "$OUT" com.app.cachemanager.AppSortTest
+for TEST in AppSortTest CleanRulesTest ScanParserTest FmtTest; do
+  java -cp "$OUT" "com.app.cachemanager.$TEST"
+done

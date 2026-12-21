@@ -24,6 +24,8 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
 import android.widget.EditText;
@@ -46,6 +48,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 public class MainActivity extends Activity {
     private static final int REQ_NOTIF = 91;
@@ -53,9 +56,10 @@ public class MainActivity extends Activity {
     private static final int MP = ViewGroup.LayoutParams.MATCH_PARENT;
     private static final int WC = ViewGroup.LayoutParams.WRAP_CONTENT;
 
-    private final RootShell shell = RootShell.get();
     private Handler main;
     private ExecutorService bg;
+    private volatile boolean destroyed;
+    private OnBackInvokedCallback backCallback;
 
     // ---- state ----
     private Scanner.Snapshot snap;
@@ -150,8 +154,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        destroyed = false;
         main = new Handler(Looper.getMainLooper());
         bg = Executors.newSingleThreadExecutor();
+        if (Build.VERSION.SDK_INT >= 33) {
+            backCallback = new OnBackInvokedCallback() {
+                @Override
+                public void onBackInvoked() {
+                    handleBack();
+                }
+            };
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+        }
         PackageNotifier.createChannels(this);
         setContentView(buildUi());
         adapter = new AppAdapter(this, selected, rowListener);
@@ -206,6 +221,13 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        destroyed = true;
+        if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            try {
+                getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+            } catch (Throwable ignored) {
+            }
+        }
         try {
             unregisterReceiver(dataReceiver);
         } catch (Throwable ignored) {
@@ -220,14 +242,19 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    @Override
-    public void onBackPressed() {
-        if (cleaning) return;
+    private void handleBack() {
+        if (destroyed || cleaning) return;
         if (settingsOpen) {
             closeSettings();
             return;
         }
-        super.onBackPressed();
+        finish();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        handleBack();
     }
 
     // =====================================================================
@@ -967,14 +994,38 @@ public class MainActivity extends Activity {
     //  Data loading
     // =====================================================================
 
+    private boolean isAlive() {
+        return !destroyed && !isFinishing() && !isDestroyed();
+    }
+
+    /** Posts UI work to the main thread, dropping it if the activity is already gone. */
+    private void postUi(final Runnable r) {
+        if (main == null || destroyed) return;
+        main.post(new Runnable() {
+            @Override
+            public void run() {
+                if (isAlive()) r.run();
+            }
+        });
+    }
+
+    /** Runs background work unless the activity was destroyed or the executor is shut down. */
+    private void executeBg(final Runnable r) {
+        if (destroyed || bg == null || bg.isShutdown()) return;
+        try {
+            bg.execute(r);
+        } catch (RejectedExecutionException ignored) {
+        }
+    }
+
     private void scheduleReload(long delayMs) {
-        if (main == null) return;
+        if (main == null || destroyed) return;
         main.removeCallbacks(reloadRunnable);
         main.postDelayed(reloadRunnable, delayMs);
     }
 
     private void reload(final boolean userInitiated) {
-        if (cleaning) return;
+        if (destroyed || cleaning) return;
         if (loading) {
             pendingReload = true;
             return;
@@ -984,14 +1035,13 @@ public class MainActivity extends Activity {
             refreshBtn.animate().rotationBy(360f).setDuration(650L).start();
             refreshBtn.setAlpha(0.55f);
         }
-        bg.execute(new Runnable() {
+        executeBg(new Runnable() {
             @Override
             public void run() {
                 final Scanner.Snapshot s = Scanner.scan(getApplicationContext());
-                main.post(new Runnable() {
+                postUi(new Runnable() {
                     @Override
                     public void run() {
-                        if (isFinishing() || isDestroyed()) return;
                         loading = false;
                         refreshBtn.setAlpha(1f);
                         applySnapshot(s);
@@ -1364,7 +1414,7 @@ public class MainActivity extends Activity {
         CleanEngine.clearAsync(pkgs, new CleanEngine.ProgressListener() {
             @Override
             public void onStart(final int total) {
-                main.post(new Runnable() {
+                postUi(new Runnable() {
                     @Override
                     public void run() {
                         overlayDetail.setText(Fmt.ltr("0 / " + total));
@@ -1374,7 +1424,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onProgress(final int done, final int total, final String pkg) {
-                main.post(new Runnable() {
+                postUi(new Runnable() {
                     @Override
                     public void run() {
                         overlayProgress.setProgress(total > 0 ? (int) (done * 1000L / total) : 0);
@@ -1386,7 +1436,7 @@ public class MainActivity extends Activity {
         }, new CleanEngine.DoneListener() {
             @Override
             public void onDone(final CleanEngine.Outcome o) {
-                main.post(new Runnable() {
+                postUi(new Runnable() {
                     @Override
                     public void run() {
                         overlayTitle.setText(getString(R.string.clean_refreshing_title));
@@ -1396,11 +1446,12 @@ public class MainActivity extends Activity {
                         main.postDelayed(new Runnable() {
                             @Override
                             public void run() {
-                                bg.execute(new Runnable() {
+                                if (!isAlive()) return;
+                                executeBg(new Runnable() {
                                     @Override
                                     public void run() {
                                         final Scanner.Snapshot after = Scanner.scan(getApplicationContext());
-                                        main.post(new Runnable() {
+                                        postUi(new Runnable() {
                                             @Override
                                             public void run() {
                                                 cleaning = false;

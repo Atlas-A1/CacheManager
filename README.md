@@ -5,7 +5,7 @@
 تطبيق أندرويد خفيف لعرض أحجام ذاكرة التخزين المؤقت للتطبيقات وحذفها دفعة واحدة عبر روت **KernelSU**، مكتوب بلغة Java فقط دون Gradle أو AndroidX.  
 A lightweight root (KernelSU) Android app to inspect and clear per-app cache sizes in one batch, written in plain Java with no Gradle or AndroidX.
 
-[![Version](https://img.shields.io/badge/version-1.6-FBBF24?style=flat-square)](https://github.com/Pinocchio714/CacheManager/releases/latest)
+[![Version](https://img.shields.io/badge/version-1.7-FBBF24?style=flat-square)](https://github.com/Pinocchio714/CacheManager/releases/latest)
 [![CI](https://github.com/Pinocchio714/CacheManager/actions/workflows/ci.yml/badge.svg)](https://github.com/Pinocchio714/CacheManager/actions/workflows/ci.yml)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-34D399?style=flat-square)](https://developer.android.com)
 [![Root](https://img.shields.io/badge/Root-KernelSU-818CF8?style=flat-square)](https://kernelsu.org)
@@ -29,8 +29,9 @@ A lightweight root (KernelSU) Android app to inspect and clear per-app cache siz
 - **واجهة Aurora Storage**: وضع داكن أنيق، عربية RTL وإنجليزية LTR، لوحة مدمجة في مجال رؤية واحد، حلقة قياس متحركة وبطاقات زجاجية.
 - **تحكم كامل**: حذف كل ذاكرة التخزين المؤقت أو تحديد تطبيقات معيّنة، بحث فوري وترتيب حسب الحجم أو الاسم.
 - **أمان أعلى**: الوضع الآمن يتجاوز 22 حزمة نظام حساسة، وتحقق صارم من أسماء الحزم قبل أي حذف.
-- **خفيف وبسيط**: Java خالص، بدون مكتبات خارجية، APK بحجم ~90 KB فقط.
+- **خفيف وبسيط**: Java خالص، بدون مكتبات خارجية، APK أقل من 100 KB فقط.
 - **مراقبة حية**: اكتشاف التطبيقات الجديدة والمحذوفة مع إشعارات وشارة «جديد».
+- **موثوق ومختبَر**: 81 فحص JVM عبر `./test.sh` وتشغيل تلقائي في GitHub Actions.
 
 ### التنزيل والتثبيت · Download & Install
 
@@ -40,4 +41,4 @@ A lightweight root (KernelSU) Android app to inspect and clear per-app cache siz
 
 > **هل تريد التفاصيل الكاملة؟** المميزات، مسارات الحذف، البناء من المصدر، بنية المشروع وسجل التغييرات كلها في **الدليل العربي [docs/README_AR.md](docs/README_AR.md)** أو **الدليل الإنجليزي [docs/README_EN.md](docs/README_EN.md)**.
 
-**الإصدار الحالي:** `1.6` (versionCode 7) · **اسم الحزمة:** `com.app.cachemanager` · **الترخيص:** MIT
+**الإصدار الحالي:** `1.7` (versionCode 8) · **اسم الحزمة:** `com.app.cachemanager` · **الترخيص:** MIT

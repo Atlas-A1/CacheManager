@@ -22,7 +22,7 @@ final class Loc {
     }
 
     static Locale locale(Context c) {
-        return EN.equals(Prefs.getLanguage(c)) ? Locale.ENGLISH : new Locale(AR);
+        return EN.equals(Prefs.getLanguage(c)) ? Locale.ENGLISH : Locale.forLanguageTag(AR);
     }
 
     /** Returns a context whose resources and layout direction follow the in-app language. */

@@ -3,12 +3,8 @@ package com.app.cachemanager;
 import android.content.Context;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /** Safe batch cache cleaner: deletes only the contents of cache directories via root. */
 final class CleanEngine {
@@ -31,90 +27,26 @@ final class CleanEngine {
         int errorRes;
     }
 
-    private static final Pattern PKG = Pattern.compile("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$");
-
     /** Packages skipped by the "safe mode" toggle: critical system components. */
-    static final Set<String> SAFE_SET = Collections.unmodifiableSet(new HashSet<String>(Arrays.asList(
-            "com.android.systemui",
-            "com.android.phone",
-            "com.android.bluetooth",
-            "com.android.settings",
-            "com.android.providers.settings",
-            "com.android.providers.media",
-            "com.google.android.providers.media.module",
-            "com.android.packageinstaller",
-            "com.google.android.packageinstaller",
-            "com.android.permissioncontroller",
-            "com.google.android.permissioncontroller",
-            "com.android.shell",
-            "com.android.providers.contacts",
-            "com.android.providers.telephony",
-            "com.android.server.telecom",
-            "com.android.mtp",
-            "com.android.keychain",
-            "com.android.providers.blockednumber",
-            "com.android.providers.userdictionary",
-            "com.android.localtransport",
-            "com.android.providers.downloads",
-            "com.android.externalstorage"
-    )));
+    static final Set<String> SAFE_SET = CleanRules.SAFE_SET;
 
     private CleanEngine() {
     }
 
-    private static boolean isValidPackage(String pkg) {
-        return pkg != null && !"android".equals(pkg) && PKG.matcher(pkg).matches();
-    }
-
-    private static List<String> validPackages(List<String> pkgs) {
-        List<String> out = new ArrayList<String>();
-        if (pkgs != null) {
-            for (String pkg : pkgs) {
-                if (isValidPackage(pkg)) out.add(pkg);
-            }
-        }
-        return out;
-    }
-
     static List<String> filterSafe(Context ctx, List<AppInfo> targets, boolean safeMode, int[] skippedOut) {
-        List<String> out = new ArrayList<String>();
-        int skipped = 0;
-        for (AppInfo a : targets) {
-            if (a == null || !isValidPackage(a.pkg)) {
-                skipped++;
-                continue;
-            }
-            if (safeMode && SAFE_SET.contains(a.pkg)) {
-                skipped++;
-                continue;
-            }
-            out.add(a.pkg);
+        List<String> names = new ArrayList<String>();
+        if (targets != null) {
+            for (AppInfo a : targets) names.add(a == null ? null : a.pkg);
         }
-        if (skippedOut != null && skippedOut.length > 0) skippedOut[0] = skipped;
-        return out;
+        return CleanRules.filterSafe(names, safeMode, skippedOut);
     }
 
     static String buildScript(List<String> pkgs) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("_n=0\n");
-        if (pkgs != null) {
-            for (String pkg : pkgs) {
-                if (!isValidPackage(pkg)) continue;
-                // Signal the package being cleaned first, then report completion only after deletion.
-                sb.append("_n=$((_n+1)); echo \"@@S:$_n:").append(pkg).append("\"\n");
-                sb.append("for d in /data/data/").append(pkg).append("/cache /data/data/").append(pkg).append("/code_cache")
-                        .append(" /data/user_de/0/").append(pkg).append("/cache")
-                        .append(" /data/media/0/Android/data/").append(pkg).append("/cache; do ")
-                        .append("if [ -d \"$d\" ]; then find \"$d\" -mindepth 1 -delete >/dev/null; fi; done\n");
-                sb.append("echo \"@@P:$_n:").append(pkg).append("\"\n");
-            }
-        }
-        sb.append("echo '@@CLEAN_END@@'\n");
-        return sb.toString();
+        return CleanRules.buildScript(pkgs);
     }
 
     static void clearAsync(List<String> pkgs, final ProgressListener pl, final DoneListener done) {
-        final List<String> targets = validPackages(pkgs);
+        final List<String> targets = CleanRules.validPackages(pkgs);
         if (targets.isEmpty()) {
             Outcome o = new Outcome();
             o.ok = true;
@@ -122,7 +54,7 @@ final class CleanEngine {
             return;
         }
         final int total = targets.size();
-        String script = buildScript(targets);
+        String script = CleanRules.buildScript(targets);
         final long t0 = System.currentTimeMillis();
         if (pl != null) pl.onStart(total);
         final int[] count = {0};
