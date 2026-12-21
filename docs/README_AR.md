@@ -33,7 +33,7 @@
 
 ### التثبيت
 
-1. نزّل `CacheManager.apk` من [قسم Releases](https://github.com/Pinocchio714/CacheManager/releases/latest).
+1. نزّل `CacheManager.apk` من [قسم Releases](https://github.com/Atlas-A1/CacheManager/releases/latest).
 2. افتح الملف وثبّته (فعّل «تثبيت من مصادر غير معروفة» إذا طُلب).
 3. عند أول قراءة امنح صلاحية الروت من KernelSU (دائمًا / Grant).
 4. اختياريًا: فعّل «المراقبة الحية» من الإعدادات واسمح بالإشعارات (أندرويد 13+).

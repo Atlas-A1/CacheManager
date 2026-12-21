@@ -33,7 +33,7 @@ Requires: Android 8.0 (API 26)+ and root access via **KernelSU** (no rootless mo
 
 ### Installation
 
-1. Download `CacheManager.apk` from [Releases](https://github.com/Pinocchio714/CacheManager/releases/latest).
+1. Download `CacheManager.apk` from [Releases](https://github.com/Atlas-A1/CacheManager/releases/latest).
 2. Open the file and install it (allow "Install unknown apps" if prompted).
 3. On first scan, grant root permission in KernelSU (Always / Grant).
 4. Optional: enable **Live monitoring** in Settings and allow notifications (Android 13+).

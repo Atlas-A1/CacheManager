@@ -16,4 +16,4 @@
 - **الدليل العربي الكامل:** [docs/README_AR.md](README_AR.md)
 - **Full English guide:** [docs/README_EN.md](README_EN.md)
 - **النسخة العربية النصية:** [README.txt](../README.txt)
-- **تحميل أحدث إصدار:** [Releases](https://github.com/Pinocchio714/CacheManager/releases/latest)
+- **تحميل أحدث إصدار:** [Releases](https://github.com/Atlas-A1/CacheManager/releases/latest)
