@@ -15,10 +15,12 @@ A lightweight root (KernelSU) Android app to inspect and clear per-app cache siz
 [![Download APK](https://img.shields.io/badge/⬇️_تحميل_APK-1f6feb?style=for-the-badge)](https://github.com/Atlas-A1/CacheManager/releases/latest)
 [![الدليل العربي](https://img.shields.io/badge/📖_الدليل_العربي-2ea043?style=for-the-badge)](docs/README_AR.md)
 [![English Guide](https://img.shields.io/badge/📘_English_Guide-34D399?style=for-the-badge)](docs/README_EN.md)
+[![Telegram Channel](https://img.shields.io/badge/📢_قناة_تيليجرام-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/Atlas_A1)
 
 **📖 الدليل العربي الكامل: [docs/README_AR.md](docs/README_AR.md)**  
 **📘 Full English guide: [docs/README_EN.md](docs/README_EN.md)**  
-**📄 النسخة العربية النصية: [README.txt](README.txt)**
+**📄 النسخة العربية النصية: [README.txt](README.txt)**  
+**📢 قناة تيليجرام الرسمية: [@Atlas_A1](https://t.me/Atlas_A1)**
 
 </div>
 
