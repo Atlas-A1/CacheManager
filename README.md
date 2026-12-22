@@ -35,6 +35,14 @@ A lightweight root (KernelSU) Android app to inspect and clear per-app cache siz
 - **Live monitoring**: detect newly installed and removed apps with notifications and a "New" badge.
 - **Reliable & tested**: 104 JVM checks via `./test.sh` and automated runs in GitHub Actions.
 
+### Screenshots
+
+| Dashboard (Arabic) | Dashboard (English) |
+| :---: | :---: |
+| <a href="docs/screenshots/dashboard-ar.png"><img src="docs/screenshots/dashboard-ar.png" width="280" alt="Arabic dashboard"></a> | <a href="docs/screenshots/dashboard-en.png"><img src="docs/screenshots/dashboard-en.png" width="280" alt="English dashboard"></a> |
+| **Settings (Arabic)** | **Settings (English)** |
+| <a href="docs/screenshots/settings-ar.png"><img src="docs/screenshots/settings-ar.png" width="280" alt="Arabic settings"></a> | <a href="docs/screenshots/settings-en.png"><img src="docs/screenshots/settings-en.png" width="280" alt="English settings"></a> |
+
 ### Download & Install
 
 1. Download `CacheManager.apk` from the [latest release](https://github.com/Atlas-A1/CacheManager/releases/latest).
