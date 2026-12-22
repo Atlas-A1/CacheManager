@@ -26,21 +26,21 @@ A lightweight root (KernelSU) Android app to inspect and clear per-app cache siz
 
 ---
 
-### لمحة سريعة · At a glance
+### At a glance
 
-- **واجهة Aurora Storage**: وضع داكن أنيق، عربية RTL وإنجليزية LTR، لوحة مدمجة في مجال رؤية واحد، حلقة قياس متحركة وبطاقات زجاجية.
-- **تحكم كامل**: حذف كل ذاكرة التخزين المؤقت أو تحديد تطبيقات معيّنة، بحث فوري وترتيب حسب الحجم أو الاسم.
-- **أمان أعلى**: الوضع الآمن يتجاوز 22 حزمة نظام حساسة، وتحقق صارم من أسماء الحزم قبل أي حذف.
-- **خفيف وبسيط**: Java خالص، بدون مكتبات خارجية، APK أقل من 100 KB فقط.
-- **مراقبة حية**: اكتشاف التطبيقات الجديدة والمحذوفة مع إشعارات وشارة «جديد».
-- **موثوق ومختبَر**: 104 فحص JVM عبر `./test.sh` وتشغيل تلقائي في GitHub Actions.
+- **Aurora Storage UI**: sleek dark theme, Arabic RTL and English LTR, compact single-viewport dashboard, animated gauge ring, and glass cards.
+- **Full control**: clear all cached data or select specific apps, with instant search and sorting by size or name.
+- **Extra safety**: Safe mode skips 22 sensitive system packages, with strict package-name validation before any deletion.
+- **Lightweight & simple**: pure Java, no external libraries, APK under 100 KB.
+- **Live monitoring**: detect newly installed and removed apps with notifications and a "New" badge.
+- **Reliable & tested**: 104 JVM checks via `./test.sh` and automated runs in GitHub Actions.
 
-### التنزيل والتثبيت · Download & Install
+### Download & Install
 
-1. نزّل `CacheManager.apk` من [أحدث إصدار](https://github.com/Atlas-A1/CacheManager/releases/latest).
-2. ثبّت التطبيق وامنح صلاحية الروت من KernelSU عند أول تشغيل.
-3. يتطلب أندرويد 8.0 (API 26) أو أحدث + روت KernelSU.
+1. Download `CacheManager.apk` from the [latest release](https://github.com/Atlas-A1/CacheManager/releases/latest).
+2. Install the app and grant root access in KernelSU on first launch.
+3. Requires Android 8.0 (API 26)+ with KernelSU root.
 
-> **هل تريد التفاصيل الكاملة؟** المميزات، مسارات الحذف، البناء من المصدر، بنية المشروع وسجل التغييرات كلها في **الدليل العربي [docs/README_AR.md](docs/README_AR.md)** أو **الدليل الإنجليزي [docs/README_EN.md](docs/README_EN.md)**.
+> **Want the full details?** Features, cleanup paths, building from source, project structure, and changelog are all in the **[Arabic guide](docs/README_AR.md)** or the **[English guide](docs/README_EN.md)**.
 
-**الإصدار الحالي:** `1.7` (versionCode 8) · **اسم الحزمة:** `com.app.cachemanager` · **الترخيص:** MIT
+**Current version:** `1.7` (versionCode 8) · **Package name:** `com.app.cachemanager` · **License:** MIT
