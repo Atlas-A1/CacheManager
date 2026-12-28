@@ -1,0 +1,3 @@
+# Make sure GitHub Linguist counts the Rust root helper in language statistics
+*.rs linguist-language=Rust linguist-detectable=true
+native/cachehelper/** linguist-vendored=false
