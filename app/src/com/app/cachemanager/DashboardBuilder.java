@@ -52,7 +52,15 @@ final class DashboardBuilder {
 
     static final class Views {
         FrameLayout root;
+        FrameLayout listWrap;
         ListView listView;
+        View listHeader;
+        View sectionRow;
+        SplitPane split;
+        LinearLayout selectedPane;
+        LinearLayout selectedHeader;
+        TextView selectedTitle;
+        ListView selectedList;
         EditText searchBox;
         ImageView refreshBtn;
         TextView sortBtn;
@@ -197,6 +205,7 @@ final class DashboardBuilder {
 
         // ----- list -----
         FrameLayout listWrap = new FrameLayout(activity);
+        views.listWrap = listWrap;
         content.addView(listWrap, new LinearLayout.LayoutParams(MP, 0, 1f));
 
         ListView listView = new ListView(activity);
@@ -216,6 +225,7 @@ final class DashboardBuilder {
         emptyFooter.setLineSpacing(0f, 1.3f);
 
         LinearLayout header = new LinearLayout(activity);
+        views.listHeader = header;
         header.setOrientation(LinearLayout.VERTICAL);
         header.setPadding(Ui.dp(activity, 12), Ui.dp(activity, 6), Ui.dp(activity, 12), Ui.dp(activity, 2));
         header.addView(buildHeroCard());
@@ -243,6 +253,39 @@ final class DashboardBuilder {
 
         listView.addHeaderView(header, null, false);
         listView.addFooterView(emptyFooter, null, false);
+
+        // ----- selected apps pane (overlay on the end half when selection exists) -----
+        LinearLayout selectedPane = new LinearLayout(activity);
+        views.selectedPane = selectedPane;
+        selectedPane.setOrientation(LinearLayout.VERTICAL);
+        selectedPane.setBackgroundColor(Ui.BG);
+        selectedPane.setClickable(true);
+        selectedPane.setVisibility(View.GONE);
+
+        LinearLayout selectedHeader = new LinearLayout(activity);
+        views.selectedHeader = selectedHeader;
+        selectedHeader.setOrientation(LinearLayout.HORIZONTAL);
+        selectedHeader.setGravity(Gravity.CENTER_VERTICAL);
+        selectedHeader.setPaddingRelative(Ui.dp(activity, 5), Ui.dp(activity, 10),
+                Ui.dp(activity, 12), Ui.dp(activity, 2));
+        TextView selectedTitle = Ui.text(activity, "", 14.5f, Ui.ACCENT, true);
+        views.selectedTitle = selectedTitle;
+        selectedTitle.setSingleLine(true);
+        selectedTitle.setEllipsize(TextUtils.TruncateAt.END);
+        selectedHeader.addView(selectedTitle, new LinearLayout.LayoutParams(0, WC, 1f));
+        selectedPane.addView(selectedHeader, new LinearLayout.LayoutParams(MP, WC));
+
+        ListView selectedList = new ListView(activity);
+        views.selectedList = selectedList;
+        selectedList.setDivider(null);
+        selectedList.setDividerHeight(0);
+        selectedList.setSelector(new ColorDrawable(0x00000000));
+        selectedList.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        selectedList.setClipToPadding(false);
+        selectedList.setPadding(0, Ui.dp(activity, 2), 0, Ui.dp(activity, 10));
+        selectedPane.addView(selectedList, new LinearLayout.LayoutParams(MP, 0, 1f));
+
+        listWrap.addView(selectedPane, new FrameLayout.LayoutParams(0, 0, Gravity.END | Gravity.TOP));
 
         // ----- bottom selection bar -----
         LinearLayout bottomBar = new LinearLayout(activity);
@@ -283,6 +326,8 @@ final class DashboardBuilder {
         bblp.setMargins(Ui.dp(activity, 14), 0, Ui.dp(activity, 14), Ui.dp(activity, 10));
         content.addView(bottomBar, bblp);
 
+        views.split = new SplitPane(activity, listWrap, listView, header, views.sectionRow,
+                selectedPane, selectedHeader, emptyFooter);
         return views;
     }
 
@@ -507,12 +552,15 @@ final class DashboardBuilder {
 
     private View buildSectionRow() {
         LinearLayout row = new LinearLayout(activity);
+        views.sectionRow = row;
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(Ui.dp(activity, 5), Ui.dp(activity, 10), 0, Ui.dp(activity, 2));
+        row.setPaddingRelative(Ui.dp(activity, 5), Ui.dp(activity, 10), 0, Ui.dp(activity, 2));
         row.setLayoutParams(new LinearLayout.LayoutParams(MP, WC));
         TextView sectionTitle = Ui.text(activity, activity.getString(R.string.section_apps), 14.5f, Ui.TEXT, true);
         views.sectionTitle = sectionTitle;
+        sectionTitle.setSingleLine(true);
+        sectionTitle.setEllipsize(TextUtils.TruncateAt.END);
         row.addView(sectionTitle, new LinearLayout.LayoutParams(0, WC, 1f));
         TextView selectAllBtn = Ui.text(activity, activity.getString(R.string.select_all), 11f, Ui.ACCENT, true);
         views.selectAllBtn = selectAllBtn;

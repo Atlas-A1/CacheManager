@@ -31,6 +31,7 @@ final class AppAdapter extends BaseAdapter {
     }
 
     private static final class Holder {
+        boolean compact;
         View root;
         LinearLayout card;
         CheckBox check;
@@ -46,29 +47,36 @@ final class AppAdapter extends BaseAdapter {
     private final Context ctx;
     private final Set<String> selected;
     private final RowListener listener;
+    private final boolean paneMode;
     private final List<AppInfo> items = new ArrayList<AppInfo>();
     private long totalCache = 1;
+    private int splitInsetPx;
     private final Handler main = new Handler(Looper.getMainLooper());
     private boolean notifyScheduled;
+    private final Runnable iconListener = new Runnable() {
+        @Override
+        public void run() {
+            if (notifyScheduled) return;
+            notifyScheduled = true;
+            main.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    notifyScheduled = false;
+                    notifyDataSetChanged();
+                }
+            }, 140);
+        }
+    };
 
-    AppAdapter(Context c, Set<String> selected, RowListener l) {
+    /**
+     * @param paneMode true for the compact "selected apps" pane; false for the main list.
+     */
+    AppAdapter(Context c, Set<String> selected, RowListener l, boolean paneMode) {
         this.ctx = c;
         this.selected = selected;
         this.listener = l;
-        IconLoader.setListener(new Runnable() {
-            @Override
-            public void run() {
-                if (notifyScheduled) return;
-                notifyScheduled = true;
-                main.postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        notifyScheduled = false;
-                        notifyDataSetChanged();
-                    }
-                }, 140);
-            }
-        });
+        this.paneMode = paneMode;
+        IconLoader.addListener(iconListener);
     }
 
     void setData(List<AppInfo> data, long totalCache) {
@@ -78,9 +86,23 @@ final class AppAdapter extends BaseAdapter {
         notifyDataSetChanged();
     }
 
+    /** Shrinks main-list rows to the start half when the selected pane is open. */
+    void setSplitInset(int px) {
+        if (paneMode) return;
+        px = Math.max(0, px);
+        if (splitInsetPx == px) return;
+        splitInsetPx = px;
+        notifyDataSetChanged();
+    }
+
     void detach() {
-        IconLoader.setListener(null);
+        IconLoader.removeListener(iconListener);
+        notifyScheduled = false;
         main.removeCallbacksAndMessages(null);
+    }
+
+    private boolean isCompact() {
+        return paneMode || splitInsetPx > 0;
     }
 
     @Override
@@ -99,21 +121,37 @@ final class AppAdapter extends BaseAdapter {
     }
 
     @Override
+    public int getViewTypeCount() {
+        return paneMode ? 1 : 2;
+    }
+
+    @Override
+    public int getItemViewType(int position) {
+        return isCompact() ? 1 : 0;
+    }
+
+    @Override
     public View getView(int position, View convertView, ViewGroup parent) {
         final AppInfo item = items.get(position);
-        Holder h;
-        if (convertView == null) {
-            h = buildHolder();
+        boolean compact = isCompact();
+        Holder h = null;
+        if (convertView != null && convertView.getTag() instanceof Holder) {
+            h = (Holder) convertView.getTag();
+            if (h.compact != compact) {
+                h = null;
+                convertView = null;
+            }
+        }
+        if (h == null) {
+            h = compact ? buildCompactHolder() : buildFullHolder();
             convertView = h.root;
             convertView.setTag(h);
-        } else {
-            h = (Holder) convertView.getTag();
         }
         bind(h, item);
         return convertView;
     }
 
-    private Holder buildHolder() {
+    private Holder buildFullHolder() {
         final Holder h = new Holder();
         FrameLayout outer = new FrameLayout(ctx);
         outer.setPadding(Ui.dp(ctx, 12), Ui.dp(ctx, 4), Ui.dp(ctx, 12), Ui.dp(ctx, 4));
@@ -190,6 +228,7 @@ final class AppAdapter extends BaseAdapter {
         shp.setMargins(Ui.dp(ctx, 12), 0, Ui.dp(ctx, 12), Ui.dp(ctx, 8));
         card.addView(share, shp);
 
+        h.compact = false;
         h.root = outer;
         h.card = card;
         h.check = cb;
@@ -200,7 +239,72 @@ final class AppAdapter extends BaseAdapter {
         h.size = size;
         h.pct = pct;
         h.share = share;
+        attachPressAnimation(card);
+        return h;
+    }
 
+    private Holder buildCompactHolder() {
+        final Holder h = new Holder();
+        FrameLayout outer = new FrameLayout(ctx);
+        outer.setPaddingRelative(Ui.dp(ctx, 4), Ui.dp(ctx, 3), Ui.dp(ctx, 4), Ui.dp(ctx, 3));
+
+        LinearLayout card = new LinearLayout(ctx);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(Ui.glass(ctx, 16));
+        card.setElevation(Ui.dp(ctx, 1));
+        outer.addView(card, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout row = new LinearLayout(ctx);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPaddingRelative(Ui.dp(ctx, 2), Ui.dp(ctx, 7), Ui.dp(ctx, 6), Ui.dp(ctx, 6));
+        card.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        CheckBox cb = new CheckBox(ctx);
+        cb.setButtonTintList(ColorStateList.valueOf(Ui.ACCENT));
+        cb.setGravity(Gravity.CENTER);
+        row.addView(cb, new LinearLayout.LayoutParams(Ui.dp(ctx, 32), Ui.dp(ctx, 38)));
+
+        ImageView icon = new ImageView(ctx);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(ctx, 32), Ui.dp(ctx, 32));
+        ilp.setMarginEnd(Ui.dp(ctx, 5));
+        row.addView(icon, ilp);
+
+        LinearLayout col = new LinearLayout(ctx);
+        col.setOrientation(LinearLayout.VERTICAL);
+        row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView name = Ui.text(ctx, "", 12.5f, Ui.TEXT, true);
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        col.addView(name, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        TextView size = Ui.text(ctx, "", 12.5f, Ui.GOLD, true);
+        size.setSingleLine(true);
+        size.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = Ui.dp(ctx, 1);
+        col.addView(size, slp);
+
+        ShareBar share = new ShareBar(ctx);
+        LinearLayout.LayoutParams shp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(ctx, 2));
+        shp.setMargins(Ui.dp(ctx, 8), 0, Ui.dp(ctx, 8), Ui.dp(ctx, 5));
+        card.addView(share, shp);
+
+        h.compact = true;
+        h.root = outer;
+        h.card = card;
+        h.check = cb;
+        h.icon = icon;
+        h.name = name;
+        h.size = size;
+        h.share = share;
+        attachPressAnimation(card);
+        return h;
+    }
+
+    private void attachPressAnimation(final LinearLayout card) {
         card.setOnTouchListener(new View.OnTouchListener() {
             @Override
             public boolean onTouch(View v, MotionEvent event) {
@@ -213,33 +317,49 @@ final class AppAdapter extends BaseAdapter {
                 return false;
             }
         });
-        return h;
     }
 
     private void bind(final Holder h, final AppInfo a) {
         h.name.setText(a.label);
-        h.pkg.setText(a.pkg);
         boolean hasCache = a.cache > 0;
-        if (hasCache) {
-            h.size.setVisibility(View.VISIBLE);
-            h.size.setText(Fmt.bytes(a.cache));
-            h.size.setTextColor(Ui.GOLD);
-            h.pct.setText(ctx.getString(R.string.row_pct, Fmt.pct(a.cache * 100.0 / totalCache)));
+        boolean isSelected = selected.contains(a.pkg);
+        if (h.compact) {
+            int endPad = Ui.dp(ctx, 4) + (paneMode ? 0 : splitInsetPx);
+            h.root.setPaddingRelative(Ui.dp(ctx, 4), Ui.dp(ctx, 3), endPad, Ui.dp(ctx, 3));
+            if (hasCache) {
+                h.size.setVisibility(View.VISIBLE);
+                h.size.setText(Fmt.bytes(a.cache));
+                h.size.setTextColor(Ui.GOLD);
+                h.size.setTextSize(12.5f);
+            } else {
+                h.size.setVisibility(View.VISIBLE);
+                h.size.setText(ctx.getString(R.string.row_no_cache));
+                h.size.setTextColor(Ui.MUTED);
+                h.size.setTextSize(10f);
+            }
         } else {
-            h.size.setVisibility(View.GONE);
-            h.pct.setText(ctx.getString(R.string.row_no_cache));
+            h.pkg.setText(a.pkg);
+            if (hasCache) {
+                h.size.setVisibility(View.VISIBLE);
+                h.size.setText(Fmt.bytes(a.cache));
+                h.size.setTextColor(Ui.GOLD);
+                h.pct.setText(ctx.getString(R.string.row_pct, Fmt.pct(a.cache * 100.0 / totalCache)));
+            } else {
+                h.size.setVisibility(View.GONE);
+                h.pct.setText(ctx.getString(R.string.row_no_cache));
+            }
+            h.badge.setVisibility(a.isNew ? View.VISIBLE : View.GONE);
         }
-        h.badge.setVisibility(a.isNew ? View.VISIBLE : View.GONE);
         h.share.setShare(hasCache ? a.cache / (float) totalCache : 0f);
-        h.card.setBackground(selected.contains(a.pkg) ? Ui.glassSelected(ctx, 18) : Ui.glass(ctx, 18));
+        h.card.setBackground(isSelected ? Ui.glassSelected(ctx, h.compact ? 16 : 18) : Ui.glass(ctx, h.compact ? 16 : 18));
 
         h.check.setOnCheckedChangeListener(null);
-        h.check.setChecked(selected.contains(a.pkg));
+        h.check.setChecked(isSelected);
         h.check.setOnCheckedChangeListener(new android.widget.CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(android.widget.CompoundButton buttonView, boolean isChecked) {
                 // Update the card highlight immediately; a full adapter rebind is not needed for a checkbox tap.
-                h.card.setBackground(isChecked ? Ui.glassSelected(ctx, 18) : Ui.glass(ctx, 18));
+                h.card.setBackground(isChecked ? Ui.glassSelected(ctx, h.compact ? 16 : 18) : Ui.glass(ctx, h.compact ? 16 : 18));
                 listener.onToggle(a, isChecked);
             }
         });

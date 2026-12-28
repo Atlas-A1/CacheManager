@@ -27,7 +27,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Run JVM tests
+      - name: Run JVM and Rust tests
         run: bash ./test.sh
 
   build:
@@ -60,6 +60,32 @@ jobs:
           BT="$(ls -d "$SDK"/build-tools/34.* | sort -V | tail -n 1)"
           echo "ANDROID_JAR=$SDK/platforms/android-34/android.jar" >> "$GITHUB_ENV"
           echo "$BT" >> "$GITHUB_PATH"
+
+      - name: Prepare Rust targets and Android NDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$SDK/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager || true)"
+          fi
+          NDK="$(ls -d "$SDK"/ndk/* 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$NDK" ] || [ ! -d "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin" ]; then
+            "$SDKMANAGER" "ndk;27.2.12479018" </dev/null >/dev/null
+            NDK="$SDK/ndk/27.2.12479018"
+          fi
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          {
+            echo "RUST_TARGETS=aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android"
+            echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$TOOLCHAIN/aarch64-linux-android26-clang"
+            echo "CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER=$TOOLCHAIN/armv7a-linux-androideabi26-clang"
+            echo "CARGO_TARGET_I686_LINUX_ANDROID_LINKER=$TOOLCHAIN/i686-linux-android26-clang"
+            echo "CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER=$TOOLCHAIN/x86_64-linux-android26-clang"
+          } >> "$GITHUB_ENV"
+          rustup target add \
+            aarch64-linux-android \
+            armv7-linux-androideabi \
+            i686-linux-android \
+            x86_64-linux-android
 
       - name: Build APK with ephemeral CI key
         env:

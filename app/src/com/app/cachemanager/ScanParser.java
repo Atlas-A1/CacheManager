@@ -68,6 +68,34 @@ final class ScanParser {
         return out;
     }
 
+    /**
+     * Parses native helper output: lines of {@code package<TAB>bytes} followed
+     * by the {@code @@SCAN_END@@} sentinel.  Invalid lines are ignored.
+     */
+    static Map<String, Long> parseHelperCaches(String text) {
+        Map<String, Long> out = new HashMap<String, Long>();
+        if (text == null) return out;
+        for (String raw : text.split("\n")) {
+            String line = raw.trim();
+            if (line.isEmpty()) continue;
+            if ("@@SCAN_END@@".equals(line)) break;
+            int tab = line.indexOf('\t');
+            if (tab <= 0) continue;
+            String pkg = line.substring(0, tab).trim();
+            if (!CleanRules.isValidPackage(pkg)) continue;
+            long bytes;
+            try {
+                bytes = Long.parseLong(line.substring(tab + 1).trim());
+            } catch (Throwable ignored) {
+                continue;
+            }
+            if (bytes < 0) continue;
+            Long cur = out.get(pkg);
+            out.put(pkg, (cur == null ? 0L : cur) + bytes);
+        }
+        return out;
+    }
+
     private static String between(String path, String prefix) {
         String rest = path.substring(prefix.length());
         int slash = rest.indexOf('/');

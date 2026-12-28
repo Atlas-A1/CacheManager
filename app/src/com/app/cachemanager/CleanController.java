@@ -209,7 +209,7 @@ final class CleanController {
         overlayProgress.setProgress(0);
         overlayNote.setText(activity.getString(R.string.clean_note));
         overlay.setVisibility(View.VISIBLE);
-        CleanEngine.clearAsync(pkgs, new CleanEngine.ProgressListener() {
+        CleanEngine.clearAsync(activity, pkgs, new CleanEngine.ProgressListener() {
             @Override
             public void onStart(final int total) {
                 host.postUi(new Runnable() {

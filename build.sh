@@ -2,26 +2,96 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-ANDROID_JAR="${ANDROID_JAR:-$ROOT/tools/android.jar}"
 BUILD="$ROOT/build"
 OUT_APK="$ROOT/CacheManager.apk"
 DIST="${DIST:-/storage/emulated/0/Download/my-projects}"
-VERSION_CODE="${VERSION_CODE:-8}"
-VERSION_NAME="${VERSION_NAME:-1.7}"
+VERSION_CODE="${VERSION_CODE:-9}"
+VERSION_NAME="${VERSION_NAME:-1.8}"
+# Rust target triples to build the native helper for (space separated).
+# Local Termux build: arm64 only (the package's default toolchain target).
+# CI builds all four Android ABIs by setting RUST_TARGETS and the linkers.
+RUST_TARGETS="${RUST_TARGETS:-aarch64-linux-android}"
 
-if [ ! -f "$ANDROID_JAR" ]; then
-  echo "ERROR: android.jar not found at $ANDROID_JAR" >&2
+find_android_jar() {
+  if [ -n "${ANDROID_JAR:-}" ] && [ -f "$ANDROID_JAR" ]; then
+    printf '%s\n' "$ANDROID_JAR"
+    return 0
+  fi
+  local c
+  for c in \
+      "$ROOT/tools/android.jar" \
+      "$HOME/MP/sdk/platforms/android-35/android.jar" \
+      "$HOME/MP/sdk/platforms/android-34/android.jar" \
+      "${ANDROID_HOME:-/nonexistent}/platforms/android-35/android.jar" \
+      "${ANDROID_HOME:-/nonexistent}/platforms/android-34/android.jar" \
+      "${ANDROID_SDK_ROOT:-/nonexistent}/platforms/android-35/android.jar" \
+      "${ANDROID_SDK_ROOT:-/nonexistent}/platforms/android-34/android.jar"; do
+    if [ -f "$c" ]; then
+      printf '%s\n' "$c"
+      return 0
+    fi
+  done
+  return 1
+}
+
+if ! ANDROID_JAR_FOUND="$(find_android_jar)"; then
+  echo "ERROR: android.jar not found (set ANDROID_JAR=/path/to/android.jar)" >&2
   exit 1
 fi
+ANDROID_JAR="$ANDROID_JAR_FOUND"
 
-echo "[1/6] Cleaning build directory"
+abi_for_target() {
+  case "$1" in
+    aarch64-linux-android) echo "arm64-v8a" ;;
+    armv7-linux-androideabi|thumbv7neon-linux-androideabi) echo "armeabi-v7a" ;;
+    i686-linux-android) echo "x86" ;;
+    x86_64-linux-android) echo "x86_64" ;;
+    *) return 1 ;;
+  esac
+}
+
+echo "[1/7] Cleaning build directory"
 rm -rf "$BUILD"
-mkdir -p "$BUILD/res" "$BUILD/gen" "$BUILD/classes" "$BUILD/dex"
+mkdir -p "$BUILD/res" "$BUILD/gen" "$BUILD/classes" "$BUILD/dex" "$BUILD/apk-lib"
 
-echo "[2/6] Compiling resources with aapt2"
+echo "[2/7] Building Rust cachehelper ($RUST_TARGETS)"
+if ! command -v cargo >/dev/null 2>&1; then
+  echo "ERROR: cargo not found. Install Rust first: pkg install rust" >&2
+  exit 1
+fi
+HELPER_MANIFEST="$ROOT/native/cachehelper/Cargo.toml"
+for TARGET in $RUST_TARGETS; do
+  ABI="$(abi_for_target "$TARGET")" || {
+    echo "ERROR: unsupported Rust target: $TARGET" >&2
+    exit 1
+  }
+  EXTRA_FLAGS=""
+  case "$TARGET" in
+    aarch64-linux-android|x86_64-linux-android) EXTRA_FLAGS="-C link-arg=-Wl,-z,max-page-size=16384" ;;
+  esac
+  (
+    cd "$ROOT"
+    # shellcheck disable=SC2086
+    RUSTFLAGS="${RUSTFLAGS:-} $EXTRA_FLAGS" cargo build --release \
+      --manifest-path "$HELPER_MANIFEST" \
+      --target "$TARGET" \
+      --target-dir "$BUILD/rust-target"
+  )
+  HELPER_BIN="$BUILD/rust-target/$TARGET/release/cachehelper"
+  if [ ! -f "$HELPER_BIN" ]; then
+    echo "ERROR: cachehelper binary not produced for $TARGET" >&2
+    exit 1
+  fi
+  mkdir -p "$BUILD/apk-lib/lib/$ABI"
+  cp "$HELPER_BIN" "$BUILD/apk-lib/lib/$ABI/libcachehelper.so"
+  chmod 755 "$BUILD/apk-lib/lib/$ABI/libcachehelper.so"
+  ls -lh "$BUILD/apk-lib/lib/$ABI/libcachehelper.so"
+done
+
+echo "[3/7] Compiling resources with aapt2"
 aapt2 compile --dir "$ROOT/app/res" -o "$BUILD/res/resources.zip"
 
-echo "[3/6] Linking resources with aapt2"
+echo "[4/7] Linking resources with aapt2"
 aapt2 link \
   -o "$BUILD/app-unsigned.apk" \
   -I "$ANDROID_JAR" \
@@ -34,20 +104,21 @@ aapt2 link \
   --version-code "$VERSION_CODE" \
   --version-name "$VERSION_NAME"
 
-echo "[4/6] Compiling Java sources"
+echo "[5/7] Compiling Java sources"
 find "$ROOT/app/src" "$BUILD/gen" -name '*.java' | sort > "$BUILD/sources.txt"
 javac -encoding UTF-8 -source 11 -target 11 -Xlint:-options -Xlint:deprecation -Werror \
   -classpath "$ANDROID_JAR" \
   -d "$BUILD/classes" \
   @"$BUILD/sources.txt"
 
-echo "[5/6] Converting bytecode to dex with d8"
+echo "[6/7] Converting bytecode to dex with d8"
 CLASSES="$(find "$BUILD/classes" -name '*.class' | sort)"
 d8 --lib "$ANDROID_JAR" --min-api 26 --output "$BUILD/dex" $CLASSES
 
 ( cd "$BUILD/dex" && zip -q -X "$BUILD/app-unsigned.apk" classes.dex )
+( cd "$BUILD/apk-lib" && zip -q -X -r "$BUILD/app-unsigned.apk" lib )
 
-echo "[6/6] Signing APK"
+echo "[7/7] Signing APK"
 KEYSTORE="$ROOT/keystore/cachemanager.keystore"
 if [ ! -f "$KEYSTORE" ]; then
   mkdir -p "$(dirname "$KEYSTORE")"

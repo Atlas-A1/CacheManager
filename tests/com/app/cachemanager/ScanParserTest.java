@@ -12,6 +12,7 @@ public final class ScanParserTest {
         splitsSections();
         parsesPackageLists();
         parsesAndSumsCacheSizes();
+        parsesHelperCaches();
         parsesSystemSize();
         System.out.println("ScanParserTest: " + checks + " checks passed");
     }
@@ -57,6 +58,29 @@ public final class ScanParserTest {
         check("non-numeric line ignored", !caches.containsKey("com.e"));
         check("cache path without trailing slash handled", Long.valueOf(12L * 1024L).equals(caches.get("com.f")));
         check("null cache text is empty", ScanParser.parseCaches(null).isEmpty());
+    }
+
+    private static void parsesHelperCaches() {
+        String text = ""
+                + "com.a\t524288\n"
+                + "com.a\t1024\n"
+                + "bad/pkg\t4096\n"
+                + "android\t999\n"
+                + "com.b\tnotanumber\n"
+                + "com.c\t-5\n"
+                + "notab 123\n"
+                + "@@SCAN_END@@\n"
+                + "com.d\t777\n";
+        Map<String, Long> caches = ScanParser.parseHelperCaches(text);
+        check("helper map size", caches.size() == 1);
+        check("helper sums same package", Long.valueOf(525312L).equals(caches.get("com.a")));
+        check("helper ignores invalid package", !caches.containsKey("bad/pkg"));
+        check("helper ignores android", !caches.containsKey("android"));
+        check("helper ignores non-numeric size", !caches.containsKey("com.b"));
+        check("helper ignores negative size", !caches.containsKey("com.c"));
+        check("helper stops at sentinel", !caches.containsKey("com.d"));
+        check("helper null text is empty", ScanParser.parseHelperCaches(null).isEmpty());
+        check("helper empty text is empty", ScanParser.parseHelperCaches("").isEmpty());
     }
 
     private static void parsesSystemSize() {

@@ -36,7 +36,16 @@ final class Scanner {
     static Snapshot scan(Context ctx) {
         Snapshot s = new Snapshot();
         s.apps = new ArrayList<AppInfo>();
-        RootShell.Result r = RootShell.get().runSync(buildScanScript(), 120000);
+        RootShell shell = RootShell.get();
+        Map<String, Long> helperCaches = null;
+        String helper = NativeHelper.path(ctx);
+        if (helper != null) {
+            RootShell.Result hr = shell.runSync(NativeHelper.scanCommand(helper), 120000);
+            if (hr.ok() && hr.output.contains("@@SCAN_END@@")) {
+                helperCaches = ScanParser.parseHelperCaches(hr.output);
+            }
+        }
+        RootShell.Result r = shell.runSync(helperCaches != null ? buildMetaScript() : buildScanScript(), 120000);
         if (!r.ok()) {
             s.rootOk = false;
             s.error = Loc.t(ctx, r.timedOut ? R.string.err_root_timeout : R.string.err_root_denied);
@@ -46,7 +55,9 @@ final class Scanner {
         Set<String> all = ScanParser.parsePkgList(parts.size() > 0 ? parts.get(0) : "");
         Set<String> sys = ScanParser.parsePkgList(parts.size() > 1 ? parts.get(1) : "");
         Set<String> dis = ScanParser.parsePkgList(parts.size() > 2 ? parts.get(2) : "");
-        Map<String, Long> cacheMap = ScanParser.parseCaches(parts.size() > 3 ? parts.get(3) : "");
+        Map<String, Long> cacheMap = helperCaches != null
+                ? helperCaches
+                : ScanParser.parseCaches(parts.size() > 3 ? parts.get(3) : "");
         all.remove("android");
         sys.remove("android");
         dis.remove("android");
@@ -119,9 +130,16 @@ final class Scanner {
         return s;
     }
 
+    /** Legacy scan used when the native helper is unavailable. */
     private static String buildScanScript() {
         return "pm list packages; echo '@@SECT@@'; pm list packages -s; echo '@@SECT@@'; pm list packages -d; echo '@@SECT@@'; "
                 + "du -sk /data/data/*/cache /data/data/*/code_cache /data/user_de/0/*/cache /data/media/0/Android/data/*/cache 2>/dev/null; "
+                + "echo '@@SECT@@'; dumpsys diskstats 2>/dev/null | grep -E '^(System Size|Data-Free):'\n";
+    }
+
+    /** Package lists and disk stats without {@code du}; sizes come from the native helper. */
+    private static String buildMetaScript() {
+        return "pm list packages; echo '@@SECT@@'; pm list packages -s; echo '@@SECT@@'; pm list packages -d; echo '@@SECT@@'; "
                 + "echo '@@SECT@@'; dumpsys diskstats 2>/dev/null | grep -E '^(System Size|Data-Free):'\n";
     }
 }

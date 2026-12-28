@@ -1,0 +1,21 @@
+[package]
+name = "cachehelper"
+version = "1.8.0"
+edition = "2021"
+description = "Native root helper for CacheManager: fast cache scanning and safe cache clearing"
+license = "MIT"
+
+[[bin]]
+name = "cachehelper"
+path = "src/main.rs"
+
+[lib]
+name = "cachehelper"
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

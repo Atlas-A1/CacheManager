@@ -15,8 +15,8 @@ import java.util.Set;
 
 /**
  * Owns the app list state (loaded apps, filtered view, selection, search query and
- * sort mode) and keeps the list adapter, section header, empty footer and selection
- * bar in sync. Activity-level data loading stays in the host.
+ * sort mode) and keeps the list adapter, selected-pane adapter, section headers,
+ * empty footer and selection bar in sync. Activity-level data loading stays in the host.
  */
 final class AppListController {
     interface Host {
@@ -36,6 +36,7 @@ final class AppListController {
     private String query = "";
     private int sortMode = 0; // 0 = cache desc, 1 = name
     private final AppAdapter adapter;
+    private final AppAdapter selectedAdapter;
 
     AppListController(Activity activity, DashboardBuilder.Views views, final Host host) {
         this.activity = activity;
@@ -46,7 +47,8 @@ final class AppListController {
             public void onToggle(AppInfo a, boolean checked) {
                 if (checked) selected.add(a.pkg);
                 else selected.remove(a.pkg);
-                updateBottomBar();
+                // The row checkbox already updated its own highlight; only the panes need syncing.
+                refreshSelectionUi(false);
             }
 
             @Override
@@ -58,8 +60,38 @@ final class AppListController {
             public void onRowLongClick(AppInfo a) {
                 toggleSelection(a);
             }
-        });
+        }, false);
+        this.selectedAdapter = new AppAdapter(activity, selected, new AppAdapter.RowListener() {
+            @Override
+            public void onToggle(AppInfo a, boolean checked) {
+                if (checked) selected.add(a.pkg);
+                else selected.remove(a.pkg);
+                refreshSelectionUi(true);
+            }
+
+            @Override
+            public void onRowClick(AppInfo a) {
+                // Tapping a selected app in the side pane removes it from the selection.
+                selected.remove(a.pkg);
+                refreshSelectionUi(true);
+            }
+
+            @Override
+            public void onRowLongClick(AppInfo a) {
+                host.onRowClick(a);
+            }
+        }, true);
         views.listView.setAdapter(adapter);
+        views.selectedList.setAdapter(selectedAdapter);
+        if (views.split != null) {
+            views.split.setListener(new SplitPane.Listener() {
+                @Override
+                public void onSplitLayout(boolean active, int insetPx) {
+                    adapter.setSplitInset(active ? insetPx : 0);
+                    updateSelectAllLabel();
+                }
+            });
+        }
     }
 
     boolean isEmpty() {
@@ -91,7 +123,7 @@ final class AppListController {
         for (AppInfo a : allApps) alive.add(a.pkg);
         selected.retainAll(alive);
         applyFilter();
-        updateBottomBar();
+        refreshSelectionUi(false);
     }
 
     void clearApps() {
@@ -101,7 +133,7 @@ final class AppListController {
         adapter.setData(new ArrayList<AppInfo>(), 1);
         views.sectionTitle.setText(activity.getString(R.string.section_apps));
         applyEmptyFooter();
-        updateBottomBar();
+        refreshSelectionUi(false);
     }
 
     void setQuery(String q) {
@@ -122,20 +154,17 @@ final class AppListController {
         } else {
             for (AppInfo a : shownApps) selected.add(a.pkg);
         }
-        adapter.notifyDataSetChanged();
-        updateBottomBar();
+        refreshSelectionUi(true);
     }
 
     void toggleSelection(AppInfo a) {
         if (!selected.remove(a.pkg)) selected.add(a.pkg);
-        adapter.notifyDataSetChanged();
-        updateBottomBar();
+        refreshSelectionUi(true);
     }
 
     void clearSelection() {
         selected.clear();
-        adapter.notifyDataSetChanged();
-        updateBottomBar();
+        refreshSelectionUi(true);
     }
 
     void selectNewApps() {
@@ -143,8 +172,7 @@ final class AppListController {
         for (AppInfo a : allApps) {
             if (a.isNew && selected.add(a.pkg)) c++;
         }
-        adapter.notifyDataSetChanged();
-        updateBottomBar();
+        refreshSelectionUi(true);
         if (c > 0) {
             Toast.makeText(activity, activity.getString(R.string.new_selected_toast, c), Toast.LENGTH_SHORT).show();
         }
@@ -152,6 +180,7 @@ final class AppListController {
 
     void notifyChanged() {
         adapter.notifyDataSetChanged();
+        syncSelectedPane();
     }
 
     void updateBottomBar() {
@@ -170,6 +199,35 @@ final class AppListController {
 
     void detach() {
         adapter.detach();
+        selectedAdapter.detach();
+    }
+
+    /** Rebuilds the side pane, toggles the split layout and refreshes the selection bar. */
+    private void refreshSelectionUi(boolean notifyMain) {
+        if (notifyMain) adapter.notifyDataSetChanged();
+        boolean active = !selected.isEmpty();
+        syncSelectedPane();
+        if (views.split != null) views.split.setActive(active);
+        updateBottomBar();
+    }
+
+    private void syncSelectedPane() {
+        if (selected.isEmpty()) {
+            selectedAdapter.setData(new ArrayList<AppInfo>(), 1);
+            return;
+        }
+        List<AppInfo> sel = new ArrayList<AppInfo>(selected.size());
+        for (String pkg : selected) {
+            AppInfo a = findByPkg(pkg);
+            if (a != null) sel.add(a);
+        }
+        views.selectedTitle.setText(activity.getString(R.string.section_selected_count, sel.size()));
+        selectedAdapter.setData(sel, Math.max(1, host.totalCache()));
+    }
+
+    private AppInfo findByPkg(String pkg) {
+        for (AppInfo a : allApps) if (pkg.equals(a.pkg)) return a;
+        return null;
     }
 
     private void applyFilter() {
@@ -227,8 +285,14 @@ final class AppListController {
 
     private void updateSelectAllLabel() {
         if (views.selectAllBtn == null) return;
-        views.selectAllBtn.setText(activity.getString(
-                isAllShownSelected() ? R.string.deselect_all : R.string.select_all));
+        String label = activity.getString(isAllShownSelected() ? R.string.deselect_all : R.string.select_all);
+        boolean compact = views.split != null && views.split.isActive();
+        views.selectAllBtn.setContentDescription(label);
+        // In split mode the section row only has half the width, so keep just the icon.
+        views.selectAllBtn.setText(compact ? "" : label);
+        int padH = Ui.dp(activity, compact ? 8 : 10);
+        int padV = Ui.dp(activity, 7);
+        views.selectAllBtn.setPaddingRelative(padH, padV, padH, padV);
     }
 
     private void updateSortButton() {

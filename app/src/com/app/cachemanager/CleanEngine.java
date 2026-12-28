@@ -3,6 +3,7 @@ package com.app.cachemanager;
 import android.content.Context;
 
 import java.util.ArrayList;
+
 import java.util.List;
 import java.util.Set;
 
@@ -45,7 +46,7 @@ final class CleanEngine {
         return CleanRules.buildScript(pkgs);
     }
 
-    static void clearAsync(List<String> pkgs, final ProgressListener pl, final DoneListener done) {
+    static void clearAsync(Context ctx, List<String> pkgs, final ProgressListener pl, final DoneListener done) {
         final List<String> targets = CleanRules.validPackages(pkgs);
         if (targets.isEmpty()) {
             Outcome o = new Outcome();
@@ -54,7 +55,10 @@ final class CleanEngine {
             return;
         }
         final int total = targets.size();
-        String script = CleanRules.buildScript(targets);
+        String helper = NativeHelper.path(ctx);
+        String script = helper != null
+                ? NativeHelper.cleanCommand(helper, targets)
+                : CleanRules.buildScript(targets);
         final long t0 = System.currentTimeMillis();
         if (pl != null) pl.onStart(total);
         final int[] count = {0};

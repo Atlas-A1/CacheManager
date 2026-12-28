@@ -31,3 +31,12 @@ javac -encoding UTF-8 -source 11 -target 11 -Xlint:-options \
 for TEST in AppSortTest CleanRulesTest ScanParserTest FmtTest; do
   java -cp "$OUT" "com.app.cachemanager.$TEST"
 done
+
+if command -v cargo >/dev/null 2>&1; then
+  CARGO_OUT="$OUT/cargo-target"
+  cargo test --quiet \
+    --manifest-path "$ROOT/native/cachehelper/Cargo.toml" \
+    --target-dir "$CARGO_OUT"
+else
+  echo "cargo not found; skipping Rust cachehelper tests" >&2
+fi

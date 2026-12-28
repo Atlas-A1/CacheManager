@@ -15,6 +15,7 @@ import android.util.LruCache;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -27,7 +28,7 @@ final class IconLoader {
     private static LruCache<String, Bitmap> cache;
     private static LruCache<String, Bitmap> placeholders;
     private static final Set<String> pending = Collections.synchronizedSet(new HashSet<String>());
-    private static volatile Runnable listener;
+    private static final CopyOnWriteArrayList<Runnable> listeners = new CopyOnWriteArrayList<Runnable>();
 
     private IconLoader() {
     }
@@ -53,8 +54,12 @@ final class IconLoader {
         }
     }
 
-    static void setListener(Runnable r) {
-        listener = r;
+    static void addListener(Runnable r) {
+        if (r != null) listeners.addIfAbsent(r);
+    }
+
+    static void removeListener(Runnable r) {
+        if (r != null) listeners.remove(r);
     }
 
     static void request(final Context ctx, final String pkg, final String label) {
@@ -90,8 +95,8 @@ final class IconLoader {
                 MAIN.post(new Runnable() {
                     @Override
                     public void run() {
-                        Runnable l = listener;
-                        if (l != null && ok) l.run();
+                        if (!ok) return;
+                        for (Runnable l : listeners) l.run();
                     }
                 });
             }
