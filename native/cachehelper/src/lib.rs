@@ -150,6 +150,7 @@ fn collect_pkg_names(parent: &Path, subdirs: &[&str]) -> Vec<String> {
             out.push(pkg.to_string());
         }
     }
+    out.sort();
     out
 }
 
