@@ -138,12 +138,30 @@
     <string name="settings_safe_title">Safe mode</string>
     <string name="settings_safe_desc">Skip %1$d critical system apps when clearing cache</string>
     <string name="settings_about_section">About</string>
+    <string name="settings_about_tagline">Root-powered cache management</string>
     <string name="settings_version">Version</string>
+    <string name="settings_developer">Developer</string>
+    <string name="settings_developer_value">Atlas-A1</string>
+    <string name="settings_license">License</string>
+    <string name="settings_license_value">MIT</string>
     <string name="settings_package">Package name</string>
     <string name="settings_root_status">Root status</string>
     <string name="settings_root_ok">Available (KernelSU)</string>
     <string name="settings_root_no">Not available</string>
-    <string name="settings_about_desc">A bilingual app to manage app cache and clear it in one tap with root access.</string>
+    <string name="settings_about_desc">A lightweight Android app to inspect per-app cache sizes and clear them in one batch with root access, in Arabic and English.</string>
+    <string name="settings_about_features_title">Key features</string>
+    <string name="settings_about_feature_sizes">Per-app cache sizes with a total storage overview</string>
+    <string name="settings_about_feature_clear">One-tap batch cache clearing</string>
+    <string name="settings_about_feature_safe">Safe mode skips %1$d critical system apps</string>
+    <string name="settings_about_feature_watch">Live monitoring for newly installed and removed apps</string>
+    <string name="settings_about_tech_title">Technology</string>
+    <string name="settings_about_tech">Java UI + native Rust root helper for arm64-v8a, armeabi-v7a, x86 and x86_64, with no Gradle or AndroidX.</string>
+    <string name="settings_about_requirements_title">Requirements</string>
+    <string name="settings_about_requirements">Root (KernelSU) • Android 8.0 or newer</string>
+    <string name="settings_about_github">GitHub</string>
+    <string name="settings_about_github_value">Atlas-A1/Cache-Manager</string>
+    <string name="settings_about_license_note">Open source under the MIT License</string>
+    <string name="settings_link_failed">Could not open the link</string>
 
     <!-- Notifications -->
     <string name="channel_watch_name">Live monitoring</string>

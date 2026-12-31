@@ -1,7 +1,11 @@
 package com.app.cachemanager;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.res.ColorStateList;
+import android.net.Uri;
+import android.os.Build;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -12,6 +16,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 /**
  * Self-contained settings screen: language, live monitoring, safe mode and about.
@@ -180,20 +185,90 @@ final class SettingsPanel {
         // ----- about card -----
         LinearLayout aboutCard = settingsCard();
         aboutCard.addView(Ui.text(activity, activity.getString(R.string.settings_about_section), 15f, Ui.TEXT, true));
+
+        LinearLayout brandRow = new LinearLayout(activity);
+        brandRow.setOrientation(LinearLayout.HORIZONTAL);
+        brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        LogoView logo = new LogoView(activity);
+        brandRow.addView(logo, new LinearLayout.LayoutParams(Ui.dp(activity, 48), Ui.dp(activity, 48)));
+        LinearLayout brandCol = new LinearLayout(activity);
+        brandCol.setOrientation(LinearLayout.VERTICAL);
+        brandCol.addView(Ui.text(activity, activity.getString(R.string.app_name), 16f, Ui.TEXT, true));
+        brandCol.addView(Ui.text(activity, activity.getString(R.string.settings_about_tagline), 12f, Ui.MUTED, false),
+                marginLp(WC, WC, Ui.dp(activity, 3), 0, 0, 0));
+        LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(0, WC, 1f);
+        brandLp.setMarginStart(Ui.dp(activity, 12));
+        brandRow.addView(brandCol, brandLp);
+        aboutCard.addView(brandRow, marginLp(MP, WC, Ui.dp(activity, 12), 0, 0, 0));
+
+        aboutCard.addView(Ui.text(activity, activity.getString(R.string.settings_about_desc), 12.5f, Ui.MUTED, false),
+                marginLp(MP, WC, Ui.dp(activity, 12), 0, 0, 0));
+
+        aboutCard.addView(buildDivider(), marginLp(MP, Ui.dp(activity, 1), Ui.dp(activity, 14), 0, 0, Ui.dp(activity, 4)));
+
         String version = "";
+        long versionCode = 0;
         try {
-            version = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
+            PackageInfo info = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0);
+            version = info.versionName == null ? "" : info.versionName;
+            versionCode = versionCodeOf(info);
         } catch (Throwable ignored) {
         }
-        if (version == null) version = "";
-        aboutCard.addView(buildInfoRow(activity.getString(R.string.settings_version), version, Ui.TEXT),
-                marginLp(MP, WC, Ui.dp(activity, 6), 0, 0, 0));
+        if (versionCode > 0) version = "\u2066" + version + " (" + versionCode + ")\u2069";
+        aboutCard.addView(buildInfoRow(activity.getString(R.string.settings_version), version, Ui.TEXT));
+        aboutCard.addView(buildInfoRow(activity.getString(R.string.settings_developer),
+                activity.getString(R.string.settings_developer_value), Ui.TEXT));
+        aboutCard.addView(buildInfoRow(activity.getString(R.string.settings_license),
+                activity.getString(R.string.settings_license_value), Ui.TEXT));
         aboutCard.addView(buildInfoRow(activity.getString(R.string.settings_package), activity.getPackageName(), Ui.TEXT));
         LinearLayout rootRow = buildInfoRow(activity.getString(R.string.settings_root_status), "", Ui.GREEN);
         rootValue = (TextView) rootRow.getChildAt(1);
         aboutCard.addView(rootRow);
-        aboutCard.addView(Ui.text(activity, activity.getString(R.string.settings_about_desc), 12f, Ui.MUTED, false),
-                marginLp(MP, WC, Ui.dp(activity, 10), 0, 0, 0));
+
+        aboutCard.addView(buildDivider(), marginLp(MP, Ui.dp(activity, 1), Ui.dp(activity, 6), 0, 0, Ui.dp(activity, 12)));
+
+        aboutCard.addView(sectionLabel(R.string.settings_about_features_title));
+        aboutCard.addView(bullet(activity.getString(R.string.settings_about_feature_sizes)),
+                marginLp(MP, WC, Ui.dp(activity, 7), 0, 0, 0));
+        aboutCard.addView(bullet(activity.getString(R.string.settings_about_feature_clear)),
+                marginLp(MP, WC, Ui.dp(activity, 5), 0, 0, 0));
+        aboutCard.addView(bullet(activity.getString(R.string.settings_about_feature_safe, CleanEngine.SAFE_SET.size())),
+                marginLp(MP, WC, Ui.dp(activity, 5), 0, 0, 0));
+        aboutCard.addView(bullet(activity.getString(R.string.settings_about_feature_watch)),
+                marginLp(MP, WC, Ui.dp(activity, 5), 0, 0, 0));
+
+        aboutCard.addView(sectionLabel(R.string.settings_about_tech_title),
+                marginLp(MP, WC, Ui.dp(activity, 14), 0, 0, Ui.dp(activity, 6)));
+        aboutCard.addView(Ui.text(activity, activity.getString(R.string.settings_about_tech), 12.5f, Ui.MUTED, false));
+
+        aboutCard.addView(sectionLabel(R.string.settings_about_requirements_title),
+                marginLp(MP, WC, Ui.dp(activity, 14), 0, 0, Ui.dp(activity, 6)));
+        aboutCard.addView(Ui.text(activity, activity.getString(R.string.settings_about_requirements), 12.5f, Ui.MUTED, false));
+
+        LinearLayout linkRow = new LinearLayout(activity);
+        linkRow.setOrientation(LinearLayout.HORIZONTAL);
+        linkRow.setGravity(Gravity.CENTER_VERTICAL);
+        linkRow.setPadding(Ui.dp(activity, 12), Ui.dp(activity, 11), Ui.dp(activity, 12), Ui.dp(activity, 11));
+        linkRow.setBackground(Ui.glassSoft(activity, 14));
+        linkRow.addView(Ui.text(activity, activity.getString(R.string.settings_about_github), 14f, Ui.TEXT, true),
+                new LinearLayout.LayoutParams(0, WC, 1f));
+        TextView linkValue = Ui.text(activity, activity.getString(R.string.settings_about_github_value), 12f, Ui.ACCENT, true);
+        linkValue.setGravity(Gravity.END);
+        LinearLayout.LayoutParams linkLp = new LinearLayout.LayoutParams(WC, WC);
+        linkLp.setMarginStart(Ui.dp(activity, 10));
+        linkRow.addView(linkValue, linkLp);
+        linkRow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openLink();
+            }
+        });
+        aboutCard.addView(linkRow, marginLp(MP, WC, Ui.dp(activity, 16), 0, 0, 0));
+
+        TextView licenseNote = Ui.text(activity, activity.getString(R.string.settings_about_license_note), 11.5f, Ui.MUTED, false);
+        licenseNote.setGravity(Gravity.CENTER_HORIZONTAL);
+        aboutCard.addView(licenseNote, marginLp(MP, WC, Ui.dp(activity, 12), 0, 0, 0));
+
         body.addView(aboutCard);
 
         wrap.setTag(sv);
@@ -271,6 +346,35 @@ final class SettingsPanel {
             }
         });
         return row;
+    }
+
+    @SuppressWarnings("deprecation")
+    private long versionCodeOf(PackageInfo info) {
+        return Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+    }
+
+    private TextView sectionLabel(int resId) {
+        return Ui.text(activity, activity.getString(resId), 13f, Ui.ACCENT, true);
+    }
+
+    private TextView bullet(String text) {
+        return Ui.text(activity, "•  " + text, 12.5f, Ui.MUTED, false);
+    }
+
+    private View buildDivider() {
+        View divider = new View(activity);
+        divider.setBackgroundColor(0x332F4466);
+        return divider;
+    }
+
+    private void openLink() {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/Atlas-A1/Cache-Manager"));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            activity.startActivity(i);
+        } catch (Throwable t) {
+            Toast.makeText(activity, R.string.settings_link_failed, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private LinearLayout buildInfoRow(String label, String value, int valueColor) {

@@ -138,12 +138,30 @@
     <string name="settings_safe_title">الوضع الآمن</string>
     <string name="settings_safe_desc">تجاوز %1$d تطبيق نظام حساس أثناء حذف ذاكرة التخزين المؤقت</string>
     <string name="settings_about_section">حول التطبيق</string>
+    <string name="settings_about_tagline">إدارة ذاكرة التخزين المؤقت بصلاحية الروت</string>
     <string name="settings_version">الإصدار</string>
+    <string name="settings_developer">المطوّر</string>
+    <string name="settings_developer_value">Atlas-A1</string>
+    <string name="settings_license">الترخيص</string>
+    <string name="settings_license_value">MIT</string>
     <string name="settings_package">اسم الحزمة</string>
     <string name="settings_root_status">حالة الروت</string>
     <string name="settings_root_ok">متاح (KernelSU)</string>
     <string name="settings_root_no">غير متاح</string>
-    <string name="settings_about_desc">تطبيق عربي/إنجليزي لإدارة ذاكرة التخزين المؤقت للتطبيقات وحذفها دفعة واحدة بصلاحية الروت.</string>
+    <string name="settings_about_desc">تطبيق أندرويد خفيف لعرض أحجام ذاكرة التخزين المؤقت للتطبيقات وحذفها دفعة واحدة بصلاحية الروت، بواجهة عربية وإنجليزية.</string>
+    <string name="settings_about_features_title">أبرز الميزات</string>
+    <string name="settings_about_feature_sizes">عرض أحجام ذاكرة التخزين المؤقت لكل تطبيق وإجمالي التخزين</string>
+    <string name="settings_about_feature_clear">حذف جماعي لذاكرة التخزين المؤقت بضغطة واحدة</string>
+    <string name="settings_about_feature_safe">وضع آمن يتجاوز %1$d تطبيق نظام حساس</string>
+    <string name="settings_about_feature_watch">مراقبة حية لاكتشاف التطبيقات المثبتة والمحذوفة</string>
+    <string name="settings_about_tech_title">التقنيات</string>
+    <string name="settings_about_tech">واجهة Java + عامل روّت أصلي بـ Rust يدعم المعماريات &#x2066;arm64-v8a, armeabi-v7a, x86, x86_64&#x2069;، بدون Gradle أو AndroidX.</string>
+    <string name="settings_about_requirements_title">المتطلبات</string>
+    <string name="settings_about_requirements">روت KernelSU • أندرويد 8.0 فأحدث</string>
+    <string name="settings_about_github">GitHub</string>
+    <string name="settings_about_github_value">Atlas-A1/Cache-Manager</string>
+    <string name="settings_about_license_note">مفتوح المصدر تحت رخصة MIT</string>
+    <string name="settings_link_failed">تعذّر فتح الرابط</string>
 
     <!-- Notifications -->
     <string name="channel_watch_name">المراقبة الحية</string>
